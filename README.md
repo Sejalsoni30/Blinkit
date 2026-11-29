@@ -43,6 +43,14 @@ All demo accounts come pre-configured with the password `Blinkit@123`. A **1-Cli
 | **Store Manager** | Rohit Verma | `manager.del@blinkit.com` | `DEL-IND-02` (Indirapuram) | Scoped to Delhi NCR store, dispatch bay management |
 | **Analyst (Read-Only)** | Ananya Iyer | `analyst@blinkit.com` | **All Stores** | Telemetry exploration, CSV & PDF export reports |
 
+### 🔄 1-Click Quick Persona Switcher
+
+To test role-based access control (RBAC) and store scoping without re-entering credentials:
+- **On Login Page (`/login`)**: Dedicated 1-click persona cards allow immediate sign-in as Admin, Store Manager (Bangalore or Delhi), or Analyst. Clicking any card automatically authenticates the session using the pre-configured `Blinkit@123` password.
+- **Inside the Application (Navbar)**: A **"Switch Role"** dropdown in the top-right header lets you instantly toggle between roles and dark store scopes on the fly without logging out.
+- **Store-Scoped Telemetry**: Switching to a Store Manager role automatically locks the store selector and scopes all metrics, stage funnels, alerts, and staffing charts to that manager's assigned store (`BLR-KOR-01` or `DEL-IND-02`), while Admin grants unrestricted national fleet access.
+- **Manual Credentials**: You can also manually enter any email listed above using the shared demo password `Blinkit@123`.
+
 ---
 
 ## 🏗️ System Architecture
