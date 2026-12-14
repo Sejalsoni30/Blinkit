@@ -9,6 +9,11 @@ import {
   Order,
   Alert,
   SmartInsight,
+  GeofenceAdvisoryData,
+  GeofenceAdvisorySeverity,
+  WeatherConditionMode,
+  SurgeConditionMode,
+  UserRole,
 } from '../types/index.js';
 
 export const MOCK_USERS: Record<string, User> = {
@@ -424,4 +429,317 @@ export const generateMockOrders = (count = 15): Order[] => {
       aisleSpreadCount: 3,
     };
   });
+};
+
+export const buildMockGeofenceAdvisory = (opts: {
+  storeId?: string;
+  weatherMode?: WeatherConditionMode;
+  surgeMode?: SurgeConditionMode;
+  user?: User | null;
+}): GeofenceAdvisoryData => {
+  const role: UserRole = opts.user?.role || 'ADMIN';
+  const weatherMode: WeatherConditionMode = opts.weatherMode || 'AUTO';
+  const surgeMode: SurgeConditionMode = opts.surgeMode || 'AUTO';
+  const effectiveStoreId =
+    role === 'MANAGER' && opts.user?.storeId ? opts.user.storeId : opts.storeId || 'ALL';
+
+  const baseStores = [
+    {
+      storeId: 'MUM-AND-03',
+      storeName: 'Andheri West Central Warehouse',
+      city: 'Mumbai',
+      totalOrders: 2790,
+      slaComplianceRate: 88.2,
+      avgRideSeconds: 262,
+      avgHandoverSeconds: 61,
+      rainOrdersCount: 380,
+      rainSlaComplianceRate: 81.4,
+      rainTrafficBreaches: 68,
+      riderWaitBreaches: 54,
+      hasRainAlert: true,
+    },
+    {
+      storeId: 'GGN-SEC-04',
+      storeName: 'Sector 29 Prime Fulfilment',
+      city: 'Gurugram',
+      totalOrders: 1460,
+      slaComplianceRate: 89.4,
+      avgRideSeconds: 234,
+      avgHandoverSeconds: 56,
+      rainOrdersCount: 150,
+      rainSlaComplianceRate: 85.0,
+      rainTrafficBreaches: 18,
+      riderWaitBreaches: 38,
+      hasRainAlert: false,
+    },
+    {
+      storeId: 'DEL-IND-02',
+      storeName: 'Indirapuram Express Dark Store',
+      city: 'Delhi NCR',
+      totalOrders: 2150,
+      slaComplianceRate: 91.4,
+      avgRideSeconds: 212,
+      avgHandoverSeconds: 49,
+      rainOrdersCount: 215,
+      rainSlaComplianceRate: 86.2,
+      rainTrafficBreaches: 24,
+      riderWaitBreaches: 32,
+      hasRainAlert: false,
+    },
+    {
+      storeId: 'BLR-KOR-01',
+      storeName: 'Koramangala 4th Block Hub',
+      city: 'Bengaluru',
+      totalOrders: 2480,
+      slaComplianceRate: 92.1,
+      avgRideSeconds: 198,
+      avgHandoverSeconds: 47,
+      rainOrdersCount: 245,
+      rainSlaComplianceRate: 87.1,
+      rainTrafficBreaches: 21,
+      riderWaitBreaches: 29,
+      hasRainAlert: false,
+    },
+    {
+      storeId: 'HYD-HIT-05',
+      storeName: 'Hitec City Fast-Hub',
+      city: 'Hyderabad',
+      totalOrders: 1820,
+      slaComplianceRate: 90.2,
+      avgRideSeconds: 224,
+      avgHandoverSeconds: 52,
+      rainOrdersCount: 170,
+      rainSlaComplianceRate: 85.8,
+      rainTrafficBreaches: 19,
+      riderWaitBreaches: 35,
+      hasRainAlert: false,
+    },
+  ];
+
+  const evaluate = (st: (typeof baseStores)[number]) => {
+    let evalRide = st.avgRideSeconds;
+    let evalHandover = st.avgHandoverSeconds;
+    let evalSla = st.slaComplianceRate;
+
+    if (weatherMode === 'HEAVY_RAIN') {
+      evalRide = Math.max(275, Math.round(st.avgRideSeconds * 1.32));
+      evalHandover = st.avgHandoverSeconds + 14;
+      evalSla = Number(Math.max(70, Math.min(st.rainSlaComplianceRate, st.slaComplianceRate - 5.8)).toFixed(1));
+    } else if (weatherMode === 'CLEAR') {
+      evalRide = Math.round(st.avgRideSeconds * 0.88);
+      evalHandover = Math.max(36, st.avgHandoverSeconds - 8);
+    }
+
+    if (surgeMode === 'HIGH_SURGE') {
+      evalHandover = Math.max(evalHandover + 18, 62);
+      evalRide += 18;
+      evalSla = Number(Math.max(72, evalSla - 4.0).toFixed(1));
+    }
+
+    const rainImpacted =
+      weatherMode === 'HEAVY_RAIN' ||
+      (weatherMode !== 'CLEAR' && (st.hasRainAlert || st.rainSlaComplianceRate < 86 || evalRide > 240));
+    const handoverImpacted = evalHandover > 45;
+    const rideImpacted = evalRide > 240;
+    const surgeImpacted = surgeMode === 'HIGH_SURGE' || handoverImpacted || st.hasRainAlert;
+
+    let severity: GeofenceAdvisorySeverity = 'NOMINAL';
+    let recommendedRadiusKm = 2.5;
+
+    if ((rainImpacted && (weatherMode === 'HEAVY_RAIN' || st.hasRainAlert || rideImpacted || evalSla < 90)) || evalRide >= 275) {
+      severity = 'CRITICAL_TIGHTEN';
+      recommendedRadiusKm = 1.5;
+    } else if (rideImpacted || handoverImpacted || surgeImpacted || evalSla < 90) {
+      severity = 'TIGHTEN_MODERATE';
+      recommendedRadiusKm = 1.8;
+    } else if (evalRide >= 215 || evalHandover >= 40 || evalSla < 92) {
+      severity = 'MONITOR';
+    }
+
+    const shouldTighten = recommendedRadiusKm < 2.5;
+    const rideSavings =
+      recommendedRadiusKm === 1.5
+        ? Math.max(45, Math.round(evalRide * 0.34))
+        : recommendedRadiusKm === 1.8
+        ? Math.max(25, Math.round(evalRide * 0.22))
+        : 0;
+    const handoverSavings =
+      recommendedRadiusKm < 2.5 && evalHandover > 45
+        ? Math.round((evalHandover - 45) * 0.4 + 5)
+        : 0;
+
+    const delta = shouldTighten
+      ? Number(Math.min(18.0, (rideSavings + handoverSavings) * 0.075).toFixed(1))
+      : 0;
+
+    return {
+      evalRide,
+      evalHandover,
+      evalSla,
+      rainImpacted,
+      surgeImpacted,
+      rideImpacted,
+      handoverImpacted,
+      severity,
+      shouldTighten,
+      recommendedRadiusKm,
+      rideSavings,
+      handoverSavings,
+      projectedSla: Number(Math.min(99.5, evalSla + delta).toFixed(1)),
+      projectedDelta: delta,
+    };
+  };
+
+  const selectedStore = baseStores.find((s) => s.storeId === effectiveStoreId);
+  const targetAggregate = selectedStore || {
+    storeId: 'ALL',
+    storeName: 'All Stores (National Fleet)',
+    city: 'Fleet',
+    totalOrders: 10000,
+    slaComplianceRate: 90.3,
+    avgRideSeconds: 226,
+    avgHandoverSeconds: 53,
+    rainOrdersCount: 1160,
+    rainSlaComplianceRate: 84.9,
+    rainTrafficBreaches: 150,
+    riderWaitBreaches: 188,
+    hasRainAlert: true,
+  };
+
+  const mainEval = evaluate(targetAggregate);
+
+  const headline =
+    mainEval.severity === 'CRITICAL_TIGHTEN'
+      ? 'Tighten Delivery Radius: 2.5km → 1.5km (Heavy Rain / Transit Risk)'
+      : mainEval.severity === 'TIGHTEN_MODERATE'
+      ? 'Advisory: Trim Delivery Radius to 1.8km (Handover / Surge Pressure)'
+      : mainEval.severity === 'MONITOR'
+      ? 'Monitor Transit Latency (1.8km Geofence On Standby)'
+      : 'Standard 2.5km Delivery Geofence Healthy';
+
+  const rationale =
+    mainEval.severity === 'CRITICAL_TIGHTEN'
+      ? `Rain and surge congestion pushed Ride transit to ${mainEval.evalRide}s (vs 240s limit) and Handover to ${mainEval.evalHandover}s (vs 45s limit), depressing SLA compliance to ${mainEval.evalSla}%. Constraining outer-ring dispatches from 2.5km to 1.5km recovers ~${mainEval.rideSavings + mainEval.handoverSavings}s per order.`
+      : mainEval.severity === 'TIGHTEN_MODERATE'
+      ? `Elevated Handover wait (${mainEval.evalHandover}s vs 45s benchmark) or surge queue pressure is tightening the 10-minute buffer (SLA at ${mainEval.evalSla}%). Temporary contraction from 2.5km to 1.8km stabilizes rider loop cycle times.`
+      : 'Ride and Handover stage latencies are within 10-minute SLA thresholds under current weather and demand.';
+
+  const actions =
+    mainEval.severity === 'CRITICAL_TIGHTEN'
+      ? [
+          'Activate temporary 1.5km geofence perimeter cap for outer sectors',
+          'Pre-assign riders at Packing completion to cut Handover dwell below 45s',
+          'Shift 1 floating picker to dispatch waterproofing & bay staging',
+        ]
+      : mainEval.severity === 'TIGHTEN_MODERATE'
+      ? [
+          'Throttle outer 1.8km–2.5km delivery ring for 30 minutes until dock clears',
+          'Group dispatch bins by rider zone to recover 15–20s handover turnaround',
+          'Monitor incoming rain radar for escalation to 1.5km emergency geofence',
+        ]
+      : [
+          'Maintain 2.5km delivery perimeter across active rider zones',
+          'Keep rain fallback rule (1.5km constriction) pre-staged in dispatch console',
+          'Track evening 6 PM–9 PM surge intake ratio',
+        ];
+
+  const scopedStores =
+    role === 'MANAGER' && opts.user?.storeId
+      ? baseStores.filter((s) => s.storeId === opts.user!.storeId)
+      : selectedStore
+      ? [selectedStore]
+      : baseStores;
+
+  const affectedStores = scopedStores.map((st) => {
+    const e = evaluate(st);
+    return {
+      storeId: st.storeId,
+      storeName: st.storeName,
+      city: st.city,
+      totalOrders: st.totalOrders,
+      slaComplianceRate: e.evalSla,
+      avgRideSeconds: e.evalRide,
+      avgHandoverSeconds: e.evalHandover,
+      rainOrdersCount: st.rainOrdersCount,
+      rainSlaComplianceRate: st.rainSlaComplianceRate,
+      recommendedRadiusKm: e.recommendedRadiusKm,
+      status: e.severity,
+    };
+  });
+
+  const breachedOrders = Math.round(
+    targetAggregate.totalOrders * ((100 - mainEval.evalSla) / 100)
+  );
+
+  return {
+    scope: {
+      mode: role === 'MANAGER' ? 'STORE_SCOPED' : 'FLEET_WIDE',
+      storeId: effectiveStoreId,
+      storeName: targetAggregate.storeName,
+      city: targetAggregate.city,
+      activeWeatherMode: weatherMode,
+      activeSurgeMode: surgeMode,
+    },
+    permissions: {
+      role,
+      readOnly: role === 'ANALYST',
+      canDispatchAlert: role === 'ADMIN' || role === 'MANAGER',
+      canSwitchStore: role !== 'MANAGER',
+    },
+    conditions: {
+      rainImpacted: mainEval.rainImpacted,
+      surgeImpacted: mainEval.surgeImpacted,
+      activeSurgeAlerts: MOCK_ALERTS.filter(
+        (a) =>
+          !a.resolved &&
+          (a.type === 'SURGE' || a.type === 'SLA_RISK') &&
+          (effectiveStoreId === 'ALL' || a.storeId === effectiveStoreId)
+      ).length,
+      rainOrdersSharePercent: Number(
+        ((targetAggregate.rainOrdersCount / targetAggregate.totalOrders) * 100).toFixed(1)
+      ),
+      rainTrafficBreaches: targetAggregate.rainTrafficBreaches,
+      riderWaitBreaches: targetAggregate.riderWaitBreaches,
+    },
+    stageImpact: {
+      ride: {
+        observedAvgSeconds: mainEval.evalRide,
+        rainAvgSeconds: Math.max(255, Math.round(targetAggregate.avgRideSeconds * 1.28)),
+        clearAvgSeconds: Math.round(targetAggregate.avgRideSeconds * 0.88),
+        targetSeconds: 240,
+        deltaFromTargetSeconds: mainEval.evalRide - 240,
+        isImpacted: mainEval.rideImpacted,
+      },
+      handover: {
+        observedAvgSeconds: mainEval.evalHandover,
+        rainAvgSeconds: targetAggregate.avgHandoverSeconds + 12,
+        clearAvgSeconds: Math.max(36, targetAggregate.avgHandoverSeconds - 8),
+        targetSeconds: 45,
+        deltaFromTargetSeconds: mainEval.evalHandover - 45,
+        isImpacted: mainEval.handoverImpacted,
+      },
+    },
+    slaContext: {
+      totalOrders: targetAggregate.totalOrders,
+      breachedOrders,
+      overallSlaComplianceRate: mainEval.evalSla,
+      rainSlaComplianceRate: targetAggregate.rainSlaComplianceRate,
+      slaTargetRate: 90.0,
+      projectedSlaComplianceRate: mainEval.projectedSla,
+      projectedSlaDeltaPercent: mainEval.projectedDelta,
+    },
+    recommendation: {
+      severity: mainEval.severity,
+      shouldTighten: mainEval.shouldTighten,
+      currentRadiusKm: 2.5,
+      recommendedRadiusKm: mainEval.recommendedRadiusKm,
+      estimatedRideSavingsSeconds: mainEval.rideSavings,
+      estimatedHandoverSavingsSeconds: mainEval.handoverSavings,
+      headline,
+      rationale,
+      operationalActions: actions,
+      source: 'Standalone Calibrated Geofence Engine (Demo Mode)',
+    },
+    affectedStores,
+  };
 };

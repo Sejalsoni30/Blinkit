@@ -18,6 +18,37 @@ export interface PaginationParams {
   sortOrder?: 'asc' | 'desc';
 }
 
+export interface GeofenceStoreBreakdown {
+  storeId: string;
+  totalOrders: number;
+  breachedOrders: number;
+  slaComplianceRate: number;
+  avgRideSeconds: number;
+  avgHandoverSeconds: number;
+  rainOrdersCount: number;
+  rainSlaComplianceRate: number;
+  rainTrafficBreaches: number;
+  riderWaitBreaches: number;
+}
+
+export interface GeofenceTelemetrySummary {
+  totalOrders: number;
+  breachedOrders: number;
+  slaComplianceRate: number;
+  avgRideSeconds: number;
+  avgHandoverSeconds: number;
+  rainOrdersCount: number;
+  rainBreachedOrders: number;
+  rainSlaComplianceRate: number;
+  rainAvgRideSeconds: number;
+  rainAvgHandoverSeconds: number;
+  clearAvgRideSeconds: number;
+  clearAvgHandoverSeconds: number;
+  rainTrafficBreaches: number;
+  riderWaitBreaches: number;
+  storeBreakdown: GeofenceStoreBreakdown[];
+}
+
 export class OrderRepository {
   async findById(orderId: string): Promise<IOrder | null> {
     return Order.findOne({ orderId }).lean<IOrder | null>();
@@ -449,6 +480,196 @@ export class OrderRepository {
     ];
 
     return Order.aggregate(pipeline);
+  }
+
+  async getGeofenceTelemetry(matchFilter: Record<string, any>): Promise<GeofenceTelemetrySummary> {
+    const pipeline: PipelineStage[] = [
+      { $match: matchFilter },
+      {
+        $facet: {
+          overall: [
+            {
+              $group: {
+                _id: null,
+                totalOrders: { $sum: 1 },
+                breachedOrders: {
+                  $sum: { $cond: [{ $eq: ['$isBreached', true] }, 1, 0] },
+                },
+                avgRideSeconds: { $avg: '$stageDurations.ride' },
+                avgHandoverSeconds: { $avg: '$stageDurations.handover' },
+                rainOrdersCount: {
+                  $sum: { $cond: [{ $eq: ['$weatherCondition', 'RAIN'] }, 1, 0] },
+                },
+                rainBreachedOrders: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$weatherCondition', 'RAIN'] },
+                          { $eq: ['$isBreached', true] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                rainAvgRideSeconds: {
+                  $avg: {
+                    $cond: [{ $eq: ['$weatherCondition', 'RAIN'] }, '$stageDurations.ride', null],
+                  },
+                },
+                rainAvgHandoverSeconds: {
+                  $avg: {
+                    $cond: [{ $eq: ['$weatherCondition', 'RAIN'] }, '$stageDurations.handover', null],
+                  },
+                },
+                clearAvgRideSeconds: {
+                  $avg: {
+                    $cond: [{ $ne: ['$weatherCondition', 'RAIN'] }, '$stageDurations.ride', null],
+                  },
+                },
+                clearAvgHandoverSeconds: {
+                  $avg: {
+                    $cond: [{ $ne: ['$weatherCondition', 'RAIN'] }, '$stageDurations.handover', null],
+                  },
+                },
+                rainTrafficBreaches: {
+                  $sum: { $cond: [{ $eq: ['$delayReason', 'TRAFFIC_RAIN'] }, 1, 0] },
+                },
+                riderWaitBreaches: {
+                  $sum: { $cond: [{ $eq: ['$delayReason', 'RIDER_WAIT'] }, 1, 0] },
+                },
+              },
+            },
+          ],
+          byStore: [
+            {
+              $group: {
+                _id: '$storeId',
+                totalOrders: { $sum: 1 },
+                breachedOrders: {
+                  $sum: { $cond: [{ $eq: ['$isBreached', true] }, 1, 0] },
+                },
+                avgRideSeconds: { $avg: '$stageDurations.ride' },
+                avgHandoverSeconds: { $avg: '$stageDurations.handover' },
+                rainOrdersCount: {
+                  $sum: { $cond: [{ $eq: ['$weatherCondition', 'RAIN'] }, 1, 0] },
+                },
+                rainBreachedOrders: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$weatherCondition', 'RAIN'] },
+                          { $eq: ['$isBreached', true] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                rainTrafficBreaches: {
+                  $sum: { $cond: [{ $eq: ['$delayReason', 'TRAFFIC_RAIN'] }, 1, 0] },
+                },
+                riderWaitBreaches: {
+                  $sum: { $cond: [{ $eq: ['$delayReason', 'RIDER_WAIT'] }, 1, 0] },
+                },
+              },
+            },
+            { $sort: { avgRideSeconds: -1 } },
+          ],
+        },
+      },
+    ];
+
+    const res = await Order.aggregate(pipeline);
+    const overallDoc = res?.[0]?.overall?.[0];
+    const byStoreDocs = res?.[0]?.byStore || [];
+
+    if (!overallDoc) {
+      return {
+        totalOrders: 0,
+        breachedOrders: 0,
+        slaComplianceRate: 100,
+        avgRideSeconds: 0,
+        avgHandoverSeconds: 0,
+        rainOrdersCount: 0,
+        rainBreachedOrders: 0,
+        rainSlaComplianceRate: 100,
+        rainAvgRideSeconds: 0,
+        rainAvgHandoverSeconds: 0,
+        clearAvgRideSeconds: 0,
+        clearAvgHandoverSeconds: 0,
+        rainTrafficBreaches: 0,
+        riderWaitBreaches: 0,
+        storeBreakdown: [],
+      };
+    }
+
+    const totalOrders = overallDoc.totalOrders || 0;
+    const breachedOrders = overallDoc.breachedOrders || 0;
+    const slaComplianceRate =
+      totalOrders > 0
+        ? Number((((totalOrders - breachedOrders) / totalOrders) * 100).toFixed(1))
+        : 100;
+
+    const rainOrdersCount = overallDoc.rainOrdersCount || 0;
+    const rainBreachedOrders = overallDoc.rainBreachedOrders || 0;
+    const rainSlaComplianceRate =
+      rainOrdersCount > 0
+        ? Number((((rainOrdersCount - rainBreachedOrders) / rainOrdersCount) * 100).toFixed(1))
+        : slaComplianceRate;
+
+    const storeBreakdown: GeofenceStoreBreakdown[] = byStoreDocs.map((s: any) => {
+      const storeTotal = s.totalOrders || 0;
+      const storeBreached = s.breachedOrders || 0;
+      const storeRainOrders = s.rainOrdersCount || 0;
+      const storeRainBreached = s.rainBreachedOrders || 0;
+      const storeSla =
+        storeTotal > 0
+          ? Number((((storeTotal - storeBreached) / storeTotal) * 100).toFixed(1))
+          : 100;
+
+      return {
+        storeId: s._id,
+        totalOrders: storeTotal,
+        breachedOrders: storeBreached,
+        slaComplianceRate: storeSla,
+        avgRideSeconds: Math.round(s.avgRideSeconds || 0),
+        avgHandoverSeconds: Math.round(s.avgHandoverSeconds || 0),
+        rainOrdersCount: storeRainOrders,
+        rainSlaComplianceRate:
+          storeRainOrders > 0
+            ? Number((((storeRainOrders - storeRainBreached) / storeRainOrders) * 100).toFixed(1))
+            : storeSla,
+        rainTrafficBreaches: s.rainTrafficBreaches || 0,
+        riderWaitBreaches: s.riderWaitBreaches || 0,
+      };
+    });
+
+    return {
+      totalOrders,
+      breachedOrders,
+      slaComplianceRate,
+      avgRideSeconds: Math.round(overallDoc.avgRideSeconds || 0),
+      avgHandoverSeconds: Math.round(overallDoc.avgHandoverSeconds || 0),
+      rainOrdersCount,
+      rainBreachedOrders,
+      rainSlaComplianceRate,
+      rainAvgRideSeconds: Math.round(overallDoc.rainAvgRideSeconds ?? overallDoc.avgRideSeconds ?? 0),
+      rainAvgHandoverSeconds: Math.round(
+        overallDoc.rainAvgHandoverSeconds ?? overallDoc.avgHandoverSeconds ?? 0
+      ),
+      clearAvgRideSeconds: Math.round(overallDoc.clearAvgRideSeconds ?? overallDoc.avgRideSeconds ?? 0),
+      clearAvgHandoverSeconds: Math.round(
+        overallDoc.clearAvgHandoverSeconds ?? overallDoc.avgHandoverSeconds ?? 0
+      ),
+      rainTrafficBreaches: overallDoc.rainTrafficBreaches || 0,
+      riderWaitBreaches: overallDoc.riderWaitBreaches || 0,
+      storeBreakdown,
+    };
   }
 }
 

@@ -40,6 +40,26 @@ class DelayPredictionResponse(BaseModel):
     confidence: float
     contributing_factors: List[ContributingFactor]
 
+class GeofenceAdvisoryRequest(BaseModel):
+    avg_ride_seconds: float = Field(default=190.0, ge=0.0, le=3600.0)
+    avg_handover_seconds: float = Field(default=42.0, ge=0.0, le=1800.0)
+    sla_compliance_rate: float = Field(default=91.2, ge=0.0, le=100.0)
+    rain_orders_share_percent: float = Field(default=10.0, ge=0.0, le=100.0)
+    active_surge_alerts: int = Field(default=0, ge=0)
+    current_radius_km: float = Field(default=2.5, ge=0.5, le=10.0)
+    weather_condition: str = Field(default="AUTO", description="AUTO, CLEAR, or HEAVY_RAIN")
+    surge_level: str = Field(default="AUTO", description="AUTO, NORMAL, or HIGH_SURGE")
+
+class GeofenceAdvisoryResponse(BaseModel):
+    severity: str
+    should_tighten: bool
+    current_radius_km: float
+    recommended_radius_km: float
+    estimated_ride_savings_seconds: int
+    projected_sla_compliance_rate: float
+    projected_sla_delta_percent: float
+    rationale: str
+
 # Default evaluation metrics
 MODEL_METRICS = {
     "model_name": "Ensemble Random Forest & Gradient Boosting",
@@ -156,6 +176,52 @@ def predict_delay(req: DelayPredictionRequest):
         risk_level=risk_level,
         confidence=confidence,
         contributing_factors=factors,
+    )
+
+@app.post("/predict/geofence-advisory", response_model=GeofenceAdvisoryResponse)
+def predict_geofence_advisory(req: GeofenceAdvisoryRequest):
+    weather_upper = req.weather_condition.upper()
+    surge_upper = req.surge_level.upper()
+
+    is_heavy_rain = weather_upper in ("RAIN", "HEAVY_RAIN")
+    is_high_surge = surge_upper == "HIGH_SURGE" or req.active_surge_alerts > 0
+    ride_impacted = req.avg_ride_seconds > 240.0
+    handover_impacted = req.avg_handover_seconds > 45.0
+
+    if (is_heavy_rain and (ride_impacted or req.sla_compliance_rate < 90.0)) or req.avg_ride_seconds >= 275.0:
+        severity = "CRITICAL_TIGHTEN"
+        recommended_radius = 1.5
+        ride_savings = max(45, int(round(req.avg_ride_seconds * 0.34)))
+        rationale = "Heavy rain / critical last-mile ride latency warrants contracting radius from 2.5km to 1.5km."
+    elif ride_impacted or handover_impacted or is_high_surge or req.sla_compliance_rate < 90.0:
+        severity = "TIGHTEN_MODERATE"
+        recommended_radius = 1.8
+        ride_savings = max(25, int(round(req.avg_ride_seconds * 0.22)))
+        rationale = "Handover dock queueing or demand surge elevates breach risk; throttle radius from 2.5km to 1.8km."
+    elif req.avg_ride_seconds >= 215.0 or req.avg_handover_seconds >= 40.0 or req.sla_compliance_rate < 92.0:
+        severity = "MONITOR"
+        recommended_radius = req.current_radius_km
+        ride_savings = 0
+        rationale = "Latency approaching threshold; keep 1.8km geofence rule pre-staged."
+    else:
+        severity = "NOMINAL"
+        recommended_radius = req.current_radius_km
+        ride_savings = 0
+        rationale = "Standard 2.5km geofence operating within 10-minute SLA target."
+
+    should_tighten = recommended_radius < req.current_radius_km
+    sla_delta = round(min(18.0, ride_savings * 0.075), 1) if should_tighten else 0.0
+    projected_sla = round(min(99.5, max(req.sla_compliance_rate, req.sla_compliance_rate + sla_delta)), 1)
+
+    return GeofenceAdvisoryResponse(
+        severity=severity,
+        should_tighten=should_tighten,
+        current_radius_km=req.current_radius_km,
+        recommended_radius_km=recommended_radius,
+        estimated_ride_savings_seconds=ride_savings,
+        projected_sla_compliance_rate=projected_sla,
+        projected_sla_delta_percent=round(projected_sla - req.sla_compliance_rate, 1),
+        rationale=rationale,
     )
 
 if __name__ == "__main__":

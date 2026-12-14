@@ -7,11 +7,24 @@ import { seedData } from '../scripts/seed.js';
 describe('Blinkit Server API Integration Tests', () => {
   let app: any;
   let adminToken: string;
+  let blrManagerToken: string;
+  let delManagerToken: string;
+  let analystToken: string;
 
   beforeAll(async () => {
     await connectDB();
     await seedData(false);
     app = createApp();
+
+    const [blrRes, delRes, analystRes] = await Promise.all([
+      request(app).post('/api/v1/auth/login').send({ email: 'manager.blr@blinkit.com', password: 'Blinkit@123' }),
+      request(app).post('/api/v1/auth/login').send({ email: 'manager.del@blinkit.com', password: 'Blinkit@123' }),
+      request(app).post('/api/v1/auth/login').send({ email: 'analyst@blinkit.com', password: 'Blinkit@123' }),
+    ]);
+
+    blrManagerToken = blrRes.body.data.accessToken;
+    delManagerToken = delRes.body.data.accessToken;
+    analystToken = analystRes.body.data.accessToken;
   }, 30000);
 
   afterAll(async () => {
@@ -85,5 +98,115 @@ describe('Blinkit Server API Integration Tests', () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.delayProbability).toBeDefined();
     expect(res.body.data.riskLevel).toBeDefined();
+  });
+
+  it('GET /api/v1/analytics/geofence-advisor provides fleet telemetry and HEAVY_RAIN 1.5km advice for Admin', async () => {
+    const fleetRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(fleetRes.status).toBe(200);
+    expect(fleetRes.body.success).toBe(true);
+    expect(fleetRes.body.data.scope.mode).toBe('FLEET_WIDE');
+    expect(fleetRes.body.data.permissions.canDispatchAlert).toBe(true);
+    expect(fleetRes.body.data.affectedStores.length).toBe(5);
+
+    const rainRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor?storeId=DEL-IND-02&weatherMode=HEAVY_RAIN')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(rainRes.status).toBe(200);
+    expect(rainRes.body.data.scope.storeId).toBe('DEL-IND-02');
+    expect(rainRes.body.data.recommendation.recommendedRadiusKm).toBe(1.5);
+    expect(rainRes.body.data.recommendation.shouldTighten).toBe(true);
+    expect(rainRes.body.data.stageImpact.ride.isImpacted).toBe(true);
+  });
+
+  it('enforces strict store scoping on GET /api/v1/analytics/geofence-advisor for Store Managers', async () => {
+    const blrRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+
+    expect(blrRes.status).toBe(200);
+    expect(blrRes.body.data.scope.mode).toBe('STORE_SCOPED');
+    expect(blrRes.body.data.scope.storeId).toBe('BLR-KOR-01');
+    expect(blrRes.body.data.affectedStores).toHaveLength(1);
+    expect(blrRes.body.data.affectedStores[0].storeId).toBe('BLR-KOR-01');
+
+    const delRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor')
+      .set('Authorization', `Bearer ${delManagerToken}`);
+
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.data.scope.storeId).toBe('DEL-IND-02');
+
+    // BLR Manager trying to read DEL store or ALL fleet must get 403 Forbidden
+    const crossStoreRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor?storeId=DEL-IND-02')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+    expect(crossStoreRes.status).toBe(403);
+
+    const allStoresRes = await request(app)
+      .get('/api/v1/analytics/geofence-advisor?storeId=ALL')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+    expect(allStoresRes.status).toBe(403);
+  });
+
+  it('enforces read-only access for Analyst and own-store dispatch rules for Geofence Alerts', async () => {
+    // Analyst can read fleet advisory in read-only mode
+    const analystRead = await request(app)
+      .get('/api/v1/analytics/geofence-advisor')
+      .set('Authorization', `Bearer ${analystToken}`);
+
+    expect(analystRead.status).toBe(200);
+    expect(analystRead.body.data.permissions.readOnly).toBe(true);
+    expect(analystRead.body.data.permissions.canDispatchAlert).toBe(false);
+
+    // Analyst CANNOT dispatch alerts
+    const analystWrite = await request(app)
+      .post('/api/v1/analytics/geofence-advisor/alert')
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send({ storeId: 'BLR-KOR-01', recommendedRadiusKm: 1.5 });
+    expect(analystWrite.status).toBe(403);
+
+    // BLR Manager CANNOT dispatch alert for DEL store
+    const crossManagerWrite = await request(app)
+      .post('/api/v1/analytics/geofence-advisor/alert')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ storeId: 'DEL-IND-02', recommendedRadiusKm: 1.5 });
+    expect(crossManagerWrite.status).toBe(403);
+
+    // BLR Manager CAN dispatch alert for their own store BLR-KOR-01
+    const ownManagerWrite = await request(app)
+      .post('/api/v1/analytics/geofence-advisor/alert')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ storeId: 'BLR-KOR-01', recommendedRadiusKm: 1.5 });
+    expect(ownManagerWrite.status).toBe(201);
+    expect(ownManagerWrite.body.data.storeId).toBe('BLR-KOR-01');
+    expect(ownManagerWrite.body.data.type).toBe('SURGE');
+    expect(ownManagerWrite.body.data.metadata.recommendedRadiusKm).toBe(1.5);
+  });
+
+  it('keeps What-If Simulator and Alerts endpoints working without regressions', async () => {
+    const [whatIfRes, alertsRes] = await Promise.all([
+      request(app)
+        .post('/api/v1/predict/what-if')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          storeId: 'BLR-KOR-01',
+          pickerCountChange: 2,
+          avgPickSpeedImprovementPercent: 10,
+          riderHandoverReductionSeconds: 15,
+          orderVolumeSurgePercent: 20,
+        }),
+      request(app)
+        .get('/api/v1/alerts')
+        .set('Authorization', `Bearer ${adminToken}`),
+    ]);
+
+    expect(whatIfRes.status).toBe(200);
+    expect(whatIfRes.body.data.projected.slaComplianceRate).toBeDefined();
+    expect(alertsRes.status).toBe(200);
+    expect(Array.isArray(alertsRes.body.data)).toBe(true);
   });
 });

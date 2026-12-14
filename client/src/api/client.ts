@@ -14,6 +14,7 @@ import {
   MOCK_INSIGHTS,
   MOCK_ALERTS,
   generateMockOrders,
+  buildMockGeofenceAdvisory,
 } from './mockData';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -121,6 +122,61 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
   // Analytics: Store Comparison Leaderboard
   if (url.includes('/analytics/store-comparison')) {
     return { success: true, data: MOCK_LEADERBOARD };
+  }
+
+  // Analytics: Rain & Surge Geofence Advisor (Dispatch Alert)
+  if (url.includes('/analytics/geofence-advisor/alert') && method === 'post') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    let storeId = currentUser?.role === 'MANAGER' && currentUser.storeId ? currentUser.storeId : 'MUM-AND-03';
+    let radius = 1.5;
+    let reason = '';
+    try {
+      const parsed = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+      if (parsed?.storeId && currentUser?.role !== 'MANAGER') storeId = parsed.storeId;
+      if (parsed?.recommendedRadiusKm) radius = parsed.recommendedRadiusKm;
+      if (parsed?.reason) reason = parsed.reason;
+    } catch {}
+
+    const newAlert = {
+      alertId: `ALT-${Date.now().toString().slice(-5)}`,
+      type: 'SURGE' as const,
+      severity: (radius <= 1.5 ? 'CRITICAL' : 'HIGH') as 'CRITICAL' | 'HIGH',
+      storeId,
+      message:
+        reason ||
+        `Geofence tightening active for ${storeId}: reduce delivery radius from 2.5km to ${radius}km due to rain/surge transit delay risk.`,
+      metadata: { category: 'GEOFENCE_ADVISORY', currentRadiusKm: 2.5, recommendedRadiusKm: radius },
+      resolved: false,
+      createdAt: new Date().toISOString(),
+    };
+    MOCK_ALERTS.unshift(newAlert);
+    return { success: true, data: newAlert };
+  }
+
+  // Analytics: Rain & Surge Geofence Advisor
+  if (url.includes('/analytics/geofence-advisor')) {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+
+    return {
+      success: true,
+      data: buildMockGeofenceAdvisory({
+        storeId: params.get('storeId') || undefined,
+        weatherMode: (params.get('weatherMode') as any) || 'AUTO',
+        surgeMode: (params.get('surgeMode') as any) || 'AUTO',
+        user: currentUser,
+      }),
+    };
   }
 
   // Orders Explorer List

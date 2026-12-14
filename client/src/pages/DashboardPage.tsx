@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useStore } from '../context/StoreContext.js';
 import { KpiCard } from '../components/common/KpiCard.js';
 import { StageFunnel } from '../components/funnel/StageFunnel.js';
+import { RainGeofenceAdvisorCard } from '../components/analytics/RainGeofenceAdvisorCard.js';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton.js';
 import { ExportButton } from '../components/common/ExportButton.js';
 import { WeeklyDigestModal } from '../components/common/WeeklyDigestModal.js';
@@ -202,6 +203,9 @@ export const DashboardPage: React.FC = () => {
           slaTargetSeconds={funnelData.slaTargetSeconds}
         />
       )}
+
+      {/* Rain & Surge Geofence Advisor (RBAC & Store-Scoped) */}
+      <RainGeofenceAdvisorCard />
 
       {/* Hourly Demand vs SLA Compliance Chart */}
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
