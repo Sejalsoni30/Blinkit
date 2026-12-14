@@ -17,11 +17,27 @@ export const Hero: React.FC = () => {
   const { user } = useAuth();
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-yellow-50/50 via-white to-slate-50">
-      {/* Decorative Glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-yellow-200/30 blur-3xl -z-10 pointer-events-none rounded-full" />
+    <section className="relative isolate overflow-hidden pt-12 pb-20 lg:pt-20 lg:pb-28 bg-gradient-to-b from-yellow-50/50 via-white to-slate-50">
+      {/* Light Topic-Related Fulfillment & Geofence Background Illustration */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[520px] sm:h-[580px] lg:h-[640px] z-0 pointer-events-none select-none overflow-hidden"
+      >
+        <img
+          src="/hero-ops-bg.jpg"
+          alt=""
+          decoding="async"
+          className="w-full h-full object-cover object-center opacity-85"
+        />
+        {/* Soft center legibility veil on small viewports + smooth fade into lower cards */}
+        <div className="absolute inset-0 bg-white/45 sm:bg-white/15" />
+        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white via-white/80 to-transparent" />
+      </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Decorative Glow */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-yellow-200/25 blur-3xl z-0 pointer-events-none rounded-full" />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto space-y-6">
           {/* Badge */}
           <motion.div
