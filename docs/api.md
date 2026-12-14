@@ -32,6 +32,8 @@ All analytics endpoints support query parameters:
 | `GET` | `/analytics/hourly-demand` | Authenticated | Hourly intake volume, breach count, and SLA compliance (00:00 - 23:00) |
 | `GET` | `/analytics/aisle-heatmap` | Authenticated | 2D matrix of Aisle × Hour pick frequency & latency |
 | `GET` | `/analytics/sku-pick-times` | Authenticated | Top 10 slowest SKUs to pick and correlation with order breaches |
+| `GET` | `/analytics/geofence-advisor` | Admin / Manager / Analyst | Rain & surge geofence radius advisor (`Ride`/`Handover` impact + store scoping) |
+| `POST` | `/analytics/geofence-advisor/alert` | Admin / Manager (own store) | Broadcast real-time Socket.IO `SURGE` geofence restriction alert |
 | `GET` | `/analytics/store-comparison` | Admin / Analyst | Fleet leaderboard comparing all 5 dark stores |
 
 ---

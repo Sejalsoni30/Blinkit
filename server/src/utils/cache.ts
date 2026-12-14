@@ -28,6 +28,14 @@ class MemoryCache {
   clear(): void {
     this.cache.clear();
   }
+
+  invalidatePrefix(prefix: string): void {
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(prefix)) {
+        this.cache.delete(key);
+      }
+    }
+  }
 }
 
 export const cache = new MemoryCache();

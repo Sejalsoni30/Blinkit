@@ -138,3 +138,90 @@ export interface SmartInsight {
   impactScore: number;
   storeId?: string;
 }
+
+export type WeatherConditionMode = 'AUTO' | 'CLEAR' | 'HEAVY_RAIN';
+export type SurgeConditionMode = 'AUTO' | 'NORMAL' | 'HIGH_SURGE';
+export type GeofenceAdvisorySeverity =
+  | 'NOMINAL'
+  | 'MONITOR'
+  | 'TIGHTEN_MODERATE'
+  | 'CRITICAL_TIGHTEN';
+
+export interface StoreGeofenceStatus {
+  storeId: string;
+  storeName: string;
+  city: string;
+  totalOrders: number;
+  slaComplianceRate: number;
+  avgRideSeconds: number;
+  avgHandoverSeconds: number;
+  rainOrdersCount: number;
+  rainSlaComplianceRate: number;
+  recommendedRadiusKm: number;
+  status: GeofenceAdvisorySeverity;
+}
+
+export interface GeofenceAdvisoryData {
+  scope: {
+    mode: 'STORE_SCOPED' | 'FLEET_WIDE';
+    storeId: string;
+    storeName: string;
+    city?: string;
+    activeWeatherMode: WeatherConditionMode;
+    activeSurgeMode: SurgeConditionMode;
+  };
+  permissions: {
+    role: UserRole;
+    readOnly: boolean;
+    canDispatchAlert: boolean;
+    canSwitchStore: boolean;
+  };
+  conditions: {
+    rainImpacted: boolean;
+    surgeImpacted: boolean;
+    activeSurgeAlerts: number;
+    rainOrdersSharePercent: number;
+    rainTrafficBreaches: number;
+    riderWaitBreaches: number;
+  };
+  stageImpact: {
+    ride: {
+      observedAvgSeconds: number;
+      rainAvgSeconds: number;
+      clearAvgSeconds: number;
+      targetSeconds: number;
+      deltaFromTargetSeconds: number;
+      isImpacted: boolean;
+    };
+    handover: {
+      observedAvgSeconds: number;
+      rainAvgSeconds: number;
+      clearAvgSeconds: number;
+      targetSeconds: number;
+      deltaFromTargetSeconds: number;
+      isImpacted: boolean;
+    };
+  };
+  slaContext: {
+    totalOrders: number;
+    breachedOrders: number;
+    overallSlaComplianceRate: number;
+    rainSlaComplianceRate: number;
+    slaTargetRate: number;
+    projectedSlaComplianceRate: number;
+    projectedSlaDeltaPercent: number;
+  };
+  recommendation: {
+    severity: GeofenceAdvisorySeverity;
+    shouldTighten: boolean;
+    currentRadiusKm: number;
+    recommendedRadiusKm: number;
+    estimatedRideSavingsSeconds: number;
+    estimatedHandoverSavingsSeconds: number;
+    headline: string;
+    rationale: string;
+    operationalActions: string[];
+    source: string;
+  };
+  affectedStores: StoreGeofenceStatus[];
+}
