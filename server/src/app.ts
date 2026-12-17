@@ -20,6 +20,7 @@ import alertRoutes from './routes/alert.routes.js';
 import storeRoutes from './routes/store.routes.js';
 import predictionRoutes from './routes/prediction.routes.js';
 import importRoutes from './routes/import.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
 
 export const createApp = (): Express => {
   const app = express();
@@ -34,7 +35,13 @@ export const createApp = (): Express => {
   // CORS configuration
   app.use(
     cors({
-      origin: [env.CORS_ORIGIN, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+      origin: [
+        env.CORS_ORIGIN,
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:5174',
+        'http://127.0.0.1:5174',
+      ],
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -94,6 +101,10 @@ export const createApp = (): Express => {
   app.use('/api/v1/stores', storeRoutes);
   app.use('/api/v1/predict', predictionRoutes);
   app.use('/api/v1/import', importRoutes);
+
+  // Payment Gateway Routes (mounted on /api/payments and /api/v1/payments alias)
+  app.use('/api/payments', paymentRoutes);
+  app.use('/api/v1/payments', paymentRoutes);
 
   // Central Error Handler
   app.use(errorHandler);

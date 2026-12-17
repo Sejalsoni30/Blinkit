@@ -18,6 +18,7 @@ import { PredictorPage } from './pages/PredictorPage.js';
 import { InsightsPage } from './pages/InsightsPage.js';
 import { AlertsPage } from './pages/AlertsPage.js';
 import { StoreComparisonPage } from './pages/StoreComparisonPage.js';
+import { BillingPage } from './pages/BillingPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { NotFoundPage } from './pages/NotFoundPage.js';
 import { LoadingSkeleton } from './components/common/LoadingSkeleton.js';
@@ -85,6 +86,7 @@ export const App: React.FC = () => {
                   <Route path="/insights" element={<InsightsPage />} />
                   <Route path="/alerts" element={<AlertsPage />} />
                   <Route path="/comparison" element={<StoreComparisonPage />} />
+                  <Route path="/billing" element={<BillingPage />} />
                 </Route>
 
                 {/* 404 Route */}

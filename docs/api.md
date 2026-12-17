@@ -63,3 +63,11 @@ All analytics endpoints support query parameters:
   - `new_alert`: Broadcasts newly generated operational alerts in real time
   - `store_alert`: Targeted store room alert
   - `order_update`: Live order status telemetry updates
+
+---
+
+## 6. Razorpay Payments (Test Mode)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/payments/create-order` | Public / Ops | Validates INR `amount`, converts to paise, creates Razorpay order (`currency: "INR"`) |
+| `POST` | `/api/payments/verify` | Public / Ops | Verifies `razorpay_order_id`, `razorpay_payment_id`, and HMAC-SHA256 `razorpay_signature` |

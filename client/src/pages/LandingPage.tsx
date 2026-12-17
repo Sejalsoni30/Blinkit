@@ -7,6 +7,7 @@ import { FeaturesGrid } from '../components/landing/FeaturesGrid.js';
 import { HowItWorks } from '../components/landing/HowItWorks.js';
 import { DashboardPreview } from '../components/landing/DashboardPreview.js';
 import { RolesSection } from '../components/landing/RolesSection.js';
+import { PricingPlans } from '../components/payments/PricingPlans.js';
 import { FaqSection } from '../components/landing/FaqSection.js';
 import { CtaBanner } from '../components/landing/CtaBanner.js';
 import { LandingFooter } from '../components/landing/LandingFooter.js';
@@ -38,7 +39,10 @@ export const LandingPage: React.FC = () => {
       {/* 8. Roles Section */}
       <RolesSection />
 
-      {/* 9. FAQ Section */}
+      {/* 9. Ops Licensing & Razorpay Plans */}
+      <PricingPlans />
+
+      {/* 10. FAQ Section */}
       <FaqSection />
 
       {/* 10. Final CTA Banner */}

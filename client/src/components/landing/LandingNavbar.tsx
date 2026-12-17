@@ -12,6 +12,7 @@ export const LandingNavbar: React.FC = () => {
     { name: 'How It Works', href: '#how-it-works' },
     { name: 'Live Preview', href: '#preview' },
     { name: 'Roles', href: '#roles' },
+    { name: 'Plans', href: '#pricing' },
     { name: 'FAQ', href: '#faq' },
   ];
 

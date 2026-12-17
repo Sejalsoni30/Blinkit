@@ -24,6 +24,7 @@ export const LandingFooter: React.FC = () => {
             <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
             <a href="#preview" className="hover:text-white transition-colors">Live Preview</a>
             <a href="#roles" className="hover:text-white transition-colors">Roles</a>
+            <a href="#pricing" className="hover:text-white transition-colors">Plans</a>
             <a href="#faq" className="hover:text-white transition-colors">FAQ</a>
             <a
               href="https://github.com/Sejalsoni30/Blinkit.git"

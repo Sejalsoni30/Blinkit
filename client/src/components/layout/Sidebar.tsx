@@ -14,6 +14,7 @@ import {
   Lightbulb,
   Bell,
   Trophy,
+  CreditCard,
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {
@@ -32,6 +33,7 @@ export const Sidebar: React.FC = () => {
     { name: 'Delay AI & What-If', path: '/predict', icon: Zap },
     { name: 'Smart Insights', path: '/insights', icon: Lightbulb },
     { name: 'Live Alerts Center', path: '/alerts', icon: Bell },
+    { name: 'Plans & Billing', path: '/billing', icon: CreditCard },
   ];
 
   if (isAdminOrAnalyst) {
