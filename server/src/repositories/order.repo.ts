@@ -49,6 +49,37 @@ export interface GeofenceTelemetrySummary {
   storeBreakdown: GeofenceStoreBreakdown[];
 }
 
+export interface LastMileHandoverRawRecord {
+  orderId: string;
+  storeId: string;
+  pickerId?: string;
+  riderId?: string;
+  status: string;
+  delayReason: string;
+  isBreached: boolean;
+  handoverSeconds: number;
+  totalDurationSeconds: number;
+  itemCount: number;
+  placedAt: Date;
+}
+
+export interface LastMileHandoverTelemetry {
+  totalOrdersEvaluated: number;
+  pendingOrdersInDb: number;
+  avgHandoverSeconds: number;
+  p90HandoverSeconds: number;
+  delayedHandoverCount: number;
+  breachedHandoverCount: number;
+  hourlyWaitTrend: {
+    hour: number;
+    avgHandoverSeconds: number;
+    orderCount: number;
+    delayedCount: number;
+  }[];
+  delayedHandovers: LastMileHandoverRawRecord[];
+  onTimeHandovers: LastMileHandoverRawRecord[];
+}
+
 export class OrderRepository {
   async findById(orderId: string): Promise<IOrder | null> {
     return Order.findOne({ orderId }).lean<IOrder | null>();
@@ -669,6 +700,165 @@ export class OrderRepository {
       rainTrafficBreaches: overallDoc.rainTrafficBreaches || 0,
       riderWaitBreaches: overallDoc.riderWaitBreaches || 0,
       storeBreakdown,
+    };
+  }
+
+  async getLastMileHandoverTelemetry(
+    matchFilter: Record<string, any>
+  ): Promise<LastMileHandoverTelemetry> {
+    const pipeline: PipelineStage[] = [
+      { $match: matchFilter },
+      {
+        $facet: {
+          summary: [
+            {
+              $group: {
+                _id: null,
+                totalOrdersEvaluated: { $sum: 1 },
+                pendingOrdersInDb: {
+                  $sum: {
+                    $cond: [
+                      { $in: ['$status', ['placed', 'assigned', 'picking', 'packed']] },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+                avgHandoverSeconds: { $avg: '$stageDurations.handover' },
+                handoverTimes: { $push: '$stageDurations.handover' },
+                delayedHandoverCount: {
+                  $sum: {
+                    $cond: [{ $gt: ['$stageDurations.handover', 45] }, 1, 0],
+                  },
+                },
+                breachedHandoverCount: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $gt: ['$stageDurations.handover', 90] },
+                          {
+                            $and: [
+                              { $gt: ['$stageDurations.handover', 60] },
+                              { $eq: ['$isBreached', true] },
+                            ],
+                          },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+          hourly: [
+            {
+              $project: {
+                hour: { $hour: { date: '$placedAt', timezone: 'Asia/Kolkata' } },
+                handoverSeconds: '$stageDurations.handover',
+              },
+            },
+            {
+              $group: {
+                _id: '$hour',
+                avgHandoverSeconds: { $avg: '$handoverSeconds' },
+                orderCount: { $sum: 1 },
+                delayedCount: {
+                  $sum: { $cond: [{ $gt: ['$handoverSeconds', 45] }, 1, 0] },
+                },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
+          delayedHandovers: [
+            { $match: { 'stageDurations.handover': { $gt: 45 } } },
+            { $sort: { 'stageDurations.handover': -1, placedAt: -1 } },
+            { $limit: 40 },
+            {
+              $project: {
+                _id: 0,
+                orderId: 1,
+                storeId: 1,
+                pickerId: 1,
+                riderId: 1,
+                status: 1,
+                delayReason: 1,
+                isBreached: 1,
+                handoverSeconds: '$stageDurations.handover',
+                totalDurationSeconds: 1,
+                itemCount: 1,
+                placedAt: 1,
+              },
+            },
+          ],
+          onTimeHandovers: [
+            { $match: { 'stageDurations.handover': { $lte: 45 } } },
+            { $sort: { placedAt: -1 } },
+            { $limit: 15 },
+            {
+              $project: {
+                _id: 0,
+                orderId: 1,
+                storeId: 1,
+                pickerId: 1,
+                riderId: 1,
+                status: 1,
+                delayReason: 1,
+                isBreached: 1,
+                handoverSeconds: '$stageDurations.handover',
+                totalDurationSeconds: 1,
+                itemCount: 1,
+                placedAt: 1,
+              },
+            },
+          ],
+        },
+      },
+    ];
+
+    const res = await Order.aggregate(pipeline);
+    const summaryDoc = res?.[0]?.summary?.[0];
+    const hourlyDocs = res?.[0]?.hourly || [];
+    const delayedHandovers = res?.[0]?.delayedHandovers || [];
+    const onTimeHandovers = res?.[0]?.onTimeHandovers || [];
+
+    if (!summaryDoc) {
+      return {
+        totalOrdersEvaluated: 0,
+        pendingOrdersInDb: 0,
+        avgHandoverSeconds: 0,
+        p90HandoverSeconds: 0,
+        delayedHandoverCount: 0,
+        breachedHandoverCount: 0,
+        hourlyWaitTrend: [],
+        delayedHandovers: [],
+        onTimeHandovers: [],
+      };
+    }
+
+    const handoverTimes: number[] = Array.isArray(summaryDoc.handoverTimes)
+      ? summaryDoc.handoverTimes
+      : [];
+    const sorted = [...handoverTimes].sort((a, b) => a - b);
+    const p90Idx = Math.floor(sorted.length * 0.9);
+
+    return {
+      totalOrdersEvaluated: summaryDoc.totalOrdersEvaluated || 0,
+      pendingOrdersInDb: summaryDoc.pendingOrdersInDb || 0,
+      avgHandoverSeconds: Math.round(summaryDoc.avgHandoverSeconds || 0),
+      p90HandoverSeconds: Math.round(sorted[p90Idx] || 0),
+      delayedHandoverCount: summaryDoc.delayedHandoverCount || 0,
+      breachedHandoverCount: summaryDoc.breachedHandoverCount || 0,
+      hourlyWaitTrend: hourlyDocs.map((h: any) => ({
+        hour: h._id,
+        avgHandoverSeconds: Math.round(h.avgHandoverSeconds || 0),
+        orderCount: h.orderCount || 0,
+        delayedCount: h.delayedCount || 0,
+      })),
+      delayedHandovers,
+      onTimeHandovers,
     };
   }
 }

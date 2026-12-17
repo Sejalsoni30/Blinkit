@@ -13,6 +13,7 @@ import { RootCausePage } from './pages/RootCausePage.js';
 import { SkuAislePage } from './pages/SkuAislePage.js';
 import { PickerPage } from './pages/PickerPage.js';
 import { StaffingPage } from './pages/StaffingPage.js';
+import { HandoverPage } from './pages/HandoverPage.js';
 import { InventoryPage } from './pages/InventoryPage.js';
 import { PredictorPage } from './pages/PredictorPage.js';
 import { InsightsPage } from './pages/InsightsPage.js';
@@ -81,6 +82,7 @@ export const App: React.FC = () => {
                   <Route path="/sku-aisle" element={<SkuAislePage />} />
                   <Route path="/pickers" element={<PickerPage />} />
                   <Route path="/staffing" element={<StaffingPage />} />
+                  <Route path="/handover" element={<HandoverPage />} />
                   <Route path="/inventory" element={<InventoryPage />} />
                   <Route path="/predict" element={<PredictorPage />} />
                   <Route path="/insights" element={<InsightsPage />} />

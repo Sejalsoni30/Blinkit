@@ -5,6 +5,7 @@ import {
   WeatherConditionMode,
   SurgeConditionMode,
 } from '../services/geofenceAdvisor.service.js';
+import { handoverService } from '../services/handover.service.js';
 import { AppError } from '../middlewares/error.middleware.js';
 
 export class AnalyticsController {
@@ -125,6 +126,16 @@ export class AnalyticsController {
       });
 
       res.status(201).json({ success: true, data: alert });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getLastMileHandover(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { storeId, startDate, endDate } = req.query as Record<string, string>;
+      const data = await handoverService.getLastMileHandover(storeId, startDate, endDate);
+      res.status(200).json({ success: true, data });
     } catch (err) {
       next(err);
     }

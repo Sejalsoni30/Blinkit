@@ -225,3 +225,48 @@ export interface GeofenceAdvisoryData {
   };
   affectedStores: StoreGeofenceStatus[];
 }
+
+export type HandoverSlaStatus = 'On Time' | 'At Risk' | 'Breached';
+
+export interface HandoverOrderRow {
+  orderId: string;
+  storeId: string;
+  storeName: string;
+  pickerId: string;
+  pickerName: string;
+  riderId: string;
+  riderName: string;
+  waitTimeSeconds: number;
+  waitTimeMinutes: number;
+  totalDurationSeconds: number;
+  itemCount: number;
+  orderStatus: string;
+  delayReason: string;
+  slaStatus: HandoverSlaStatus;
+  placedAt: string;
+}
+
+export interface LastMileHandoverData {
+  storeScope: string;
+  avgRiderWaitSeconds: number;
+  avgRiderWaitMinutes: number;
+  p90RiderWaitSeconds: number;
+  p90RiderWaitMinutes: number;
+  handoverSlaTargetSeconds: number;
+  activeRiderCount: number;
+  pendingOrdersCount: number;
+  pendingToRiderRatio: number;
+  delayedHandoverCount: number;
+  breachedHandoverCount: number;
+  onTimeRatePercent: number;
+  totalOrdersEvaluated: number;
+  queueMode: 'LIVE_INFLIGHT' | 'DISPATCH_WINDOW_ESTIMATE';
+  hourlyWaitTrend: {
+    hour: number;
+    avgHandoverSeconds: number;
+    avgHandoverMinutes: number;
+    orderCount: number;
+    delayedCount: number;
+  }[];
+  handoverQueue: HandoverOrderRow[];
+}

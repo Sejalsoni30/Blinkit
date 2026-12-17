@@ -112,4 +112,33 @@ router.get('/store-comparison', authorize(['ADMIN', 'ANALYST']), (req, res, next
   analyticsController.getStoreComparison(req, res, next)
 );
 
+/**
+ * @openapi
+ * /api/v1/analytics/last-mile-handover:
+ *   get:
+ *     summary: Last-Mile Handover hub wait times, active riders vs pending orders, and delayed handover queue
+ *     tags: [Analytics]
+ *     parameters:
+ *       - in: query
+ *         name: storeId
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: startDate
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: endDate
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Handover metrics and delayed handover queue
+ *       403:
+ *         description: Forbidden when Store Manager queries another store
+ */
+router.get('/last-mile-handover', authorize(['ADMIN', 'MANAGER', 'ANALYST']), (req, res, next) =>
+  analyticsController.getLastMileHandover(req, res, next)
+);
+
 export default router;

@@ -14,6 +14,8 @@ import {
   WeatherConditionMode,
   SurgeConditionMode,
   UserRole,
+  LastMileHandoverData,
+  HandoverSlaStatus,
 } from '../types/index.js';
 
 export const MOCK_USERS: Record<string, User> = {
@@ -741,5 +743,287 @@ export const buildMockGeofenceAdvisory = (opts: {
       source: 'Standalone Calibrated Geofence Engine (Demo Mode)',
     },
     affectedStores,
+  };
+};
+
+export const buildMockHandoverTelemetry = (opts: {
+  storeId?: string;
+  user?: User | null;
+}): LastMileHandoverData => {
+  const role: UserRole = opts.user?.role || 'ADMIN';
+  const effectiveStoreId =
+    role === 'MANAGER' && opts.user?.storeId ? opts.user.storeId : opts.storeId || 'ALL';
+
+  const storeProfileMap: Record<
+    string,
+    { name: string; riders: number; pending: number; avgSec: number; p90Sec: number }
+  > = {
+    'BLR-KOR-01': {
+      name: 'Koramangala 4th Block Hub',
+      riders: 26,
+      pending: 31,
+      avgSec: 47,
+      p90Sec: 88,
+    },
+    'DEL-IND-02': {
+      name: 'Indirapuram Express Dark Store',
+      riders: 20,
+      pending: 27,
+      avgSec: 52,
+      p90Sec: 96,
+    },
+    'MUM-AND-03': {
+      name: 'Andheri West Central Warehouse',
+      riders: 28,
+      pending: 42,
+      avgSec: 61,
+      p90Sec: 124,
+    },
+    'GGN-SEC-04': {
+      name: 'Sector 29 Prime Fulfilment',
+      riders: 18,
+      pending: 24,
+      avgSec: 56,
+      p90Sec: 108,
+    },
+    'HYD-HIT-05': {
+      name: 'Hitec City Fast-Hub',
+      riders: 22,
+      pending: 26,
+      avgSec: 50,
+      p90Sec: 92,
+    },
+  };
+
+  const single = effectiveStoreId !== 'ALL' ? storeProfileMap[effectiveStoreId] : undefined;
+  const activeRiderCount = single
+    ? single.riders
+    : Object.values(storeProfileMap).reduce((acc, s) => acc + s.riders, 0);
+  const pendingOrdersCount = single
+    ? single.pending
+    : Object.values(storeProfileMap).reduce((acc, s) => acc + s.pending, 0);
+  const avgRiderWaitSeconds = single ? single.avgSec : 54;
+  const p90RiderWaitSeconds = single ? single.p90Sec : 104;
+
+  const seedQueue: {
+    idSuffix: number;
+    storeId: string;
+    pickerName: string;
+    pickerId: string;
+    riderName: string;
+    riderId: string;
+    waitSec: number;
+    reason: string;
+    status: string;
+    slaStatus: HandoverSlaStatus;
+  }[] = [
+    {
+      idSuffix: 108912,
+      storeId: 'MUM-AND-03',
+      pickerName: 'Manoj Patil',
+      pickerId: 'PKR-0004',
+      riderName: 'Rajesh Gupta (Rider)',
+      riderId: 'RDR-0041',
+      waitSec: 215,
+      reason: 'RIDER_WAIT',
+      status: 'packed',
+      slaStatus: 'Breached',
+    },
+    {
+      idSuffix: 108908,
+      storeId: 'BLR-KOR-01',
+      pickerName: 'Ramesh Kumar',
+      pickerId: 'PKR-0001',
+      riderName: 'Arjun Maurya (Rider)',
+      riderId: 'RDR-0012',
+      waitSec: 174,
+      reason: 'RIDER_WAIT',
+      status: 'packed',
+      slaStatus: 'Breached',
+    },
+    {
+      idSuffix: 108903,
+      storeId: 'DEL-IND-02',
+      pickerName: 'Vikram Singh',
+      pickerId: 'PKR-0003',
+      riderName: 'Sunil Yadav (Rider)',
+      riderId: 'RDR-0029',
+      waitSec: 138,
+      reason: 'PACKING_QUEUE',
+      status: 'packed',
+      slaStatus: 'Breached',
+    },
+    {
+      idSuffix: 108899,
+      storeId: 'BLR-KOR-01',
+      pickerName: 'Deepak Joshi',
+      pickerId: 'PKR-0002',
+      riderName: 'Vinod Reddy (Rider)',
+      riderId: 'RDR-0016',
+      waitSec: 112,
+      reason: 'RIDER_WAIT',
+      status: 'dispatched',
+      slaStatus: 'Breached',
+    },
+    {
+      idSuffix: 108894,
+      storeId: 'GGN-SEC-04',
+      pickerName: 'Ankit Sharma',
+      pickerId: 'PKR-0009',
+      riderName: 'Karan Mehta (Rider)',
+      riderId: 'RDR-0052',
+      waitSec: 84,
+      reason: 'RIDER_WAIT',
+      status: 'packed',
+      slaStatus: 'At Risk',
+    },
+    {
+      idSuffix: 108887,
+      storeId: 'DEL-IND-02',
+      pickerName: 'Sanjay Rawat',
+      pickerId: 'PKR-0014',
+      riderName: 'Gaurav Dubey (Rider)',
+      riderId: 'RDR-0031',
+      waitSec: 72,
+      reason: 'PACKING_QUEUE',
+      status: 'packed',
+      slaStatus: 'At Risk',
+    },
+    {
+      idSuffix: 108881,
+      storeId: 'HYD-HIT-05',
+      pickerName: 'Suresh Nair',
+      pickerId: 'PKR-0005',
+      riderName: 'Naveen Rao (Rider)',
+      riderId: 'RDR-0061',
+      waitSec: 64,
+      reason: 'RIDER_WAIT',
+      status: 'dispatched',
+      slaStatus: 'At Risk',
+    },
+    {
+      idSuffix: 108876,
+      storeId: 'BLR-KOR-01',
+      pickerName: 'Ramesh Kumar',
+      pickerId: 'PKR-0001',
+      riderName: 'Rohan Bhat (Rider)',
+      riderId: 'RDR-0008',
+      waitSec: 58,
+      reason: 'NONE',
+      status: 'dispatched',
+      slaStatus: 'At Risk',
+    },
+    {
+      idSuffix: 108871,
+      storeId: 'MUM-AND-03',
+      pickerName: 'Pradeep Mondal',
+      pickerId: 'PKR-0019',
+      riderName: 'Brijesh Pandey (Rider)',
+      riderId: 'RDR-0045',
+      waitSec: 41,
+      reason: 'NONE',
+      status: 'delivered',
+      slaStatus: 'On Time',
+    },
+    {
+      idSuffix: 108866,
+      storeId: 'BLR-KOR-01',
+      pickerName: 'Deepak Joshi',
+      pickerId: 'PKR-0002',
+      riderName: 'Mohan Lal (Rider)',
+      riderId: 'RDR-0004',
+      waitSec: 36,
+      reason: 'NONE',
+      status: 'delivered',
+      slaStatus: 'On Time',
+    },
+    {
+      idSuffix: 108862,
+      storeId: 'DEL-IND-02',
+      pickerName: 'Vikram Singh',
+      pickerId: 'PKR-0003',
+      riderName: 'Santosh Das (Rider)',
+      riderId: 'RDR-0024',
+      waitSec: 32,
+      reason: 'NONE',
+      status: 'delivered',
+      slaStatus: 'On Time',
+    },
+    {
+      idSuffix: 108858,
+      storeId: 'HYD-HIT-05',
+      pickerName: 'Suresh Nair',
+      pickerId: 'PKR-0005',
+      riderName: 'Pankaj Tiwari (Rider)',
+      riderId: 'RDR-0064',
+      waitSec: 29,
+      reason: 'NONE',
+      status: 'delivered',
+      slaStatus: 'On Time',
+    },
+  ];
+
+  const scopedSeed =
+    effectiveStoreId === 'ALL'
+      ? seedQueue
+      : seedQueue.map((row) => ({ ...row, storeId: effectiveStoreId }));
+
+  const handoverQueue = scopedSeed.map((row, idx) => ({
+    orderId: `BLK-${row.storeId.split('-')[0]}-${row.idSuffix}`,
+    storeId: row.storeId,
+    storeName: storeProfileMap[row.storeId]?.name || row.storeId,
+    pickerId: row.pickerId,
+    pickerName: `${row.pickerName} (${row.storeId.split('-')[0]})`,
+    riderId: row.riderId,
+    riderName: row.riderName,
+    waitTimeSeconds: row.waitSec,
+    waitTimeMinutes: Number((row.waitSec / 60).toFixed(2)),
+    totalDurationSeconds: row.slaStatus === 'Breached' ? 635 + idx * 12 : 430 + idx * 8,
+    itemCount: 3 + (idx % 4),
+    orderStatus: row.status,
+    delayReason: row.reason,
+    slaStatus: row.slaStatus,
+    placedAt: new Date(Date.now() - idx * 4 * 60 * 1000).toISOString(),
+  }));
+
+  const hourlyWaitTrend = Array.from({ length: 24 }, (_, hour) => {
+    const isMorningPeak = hour >= 8 && hour <= 10;
+    const isEveningPeak = hour >= 18 && hour <= 22;
+    const sec = isEveningPeak
+      ? avgRiderWaitSeconds + 18 + (hour % 3) * 4
+      : isMorningPeak
+      ? avgRiderWaitSeconds + 8 + (hour % 2) * 5
+      : Math.max(28, avgRiderWaitSeconds - 12 + (hour % 4) * 2);
+
+    return {
+      hour,
+      avgHandoverSeconds: sec,
+      avgHandoverMinutes: Number((sec / 60).toFixed(2)),
+      orderCount: isEveningPeak ? 54 : isMorningPeak ? 42 : 22,
+      delayedCount: isEveningPeak ? 16 : isMorningPeak ? 9 : 3,
+    };
+  });
+
+  const totalOrdersEvaluated = single ? 2150 : 10000;
+  const delayedHandoverCount = Math.round(totalOrdersEvaluated * 0.28);
+  const breachedHandoverCount = Math.round(totalOrdersEvaluated * 0.08);
+
+  return {
+    storeScope: effectiveStoreId,
+    avgRiderWaitSeconds,
+    avgRiderWaitMinutes: Number((avgRiderWaitSeconds / 60).toFixed(2)),
+    p90RiderWaitSeconds,
+    p90RiderWaitMinutes: Number((p90RiderWaitSeconds / 60).toFixed(2)),
+    handoverSlaTargetSeconds: 45,
+    activeRiderCount,
+    pendingOrdersCount,
+    pendingToRiderRatio: Number((pendingOrdersCount / activeRiderCount).toFixed(2)),
+    delayedHandoverCount,
+    breachedHandoverCount,
+    onTimeRatePercent: 72.0,
+    totalOrdersEvaluated,
+    queueMode: 'DISPATCH_WINDOW_ESTIMATE',
+    hourlyWaitTrend,
+    handoverQueue,
   };
 };

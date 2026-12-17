@@ -209,4 +209,46 @@ describe('Blinkit Server API Integration Tests', () => {
     expect(alertsRes.status).toBe(200);
     expect(Array.isArray(alertsRes.body.data)).toBe(true);
   });
+
+  it('GET /api/v1/analytics/last-mile-handover returns rider wait metrics, queue, and enforces Manager scoping', async () => {
+    const adminHandover = await request(app)
+      .get('/api/v1/analytics/last-mile-handover')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(adminHandover.status).toBe(200);
+    expect(adminHandover.body.success).toBe(true);
+    expect(adminHandover.body.data.activeRiderCount).toBeGreaterThan(0);
+    expect(adminHandover.body.data.pendingOrdersCount).toBeGreaterThanOrEqual(0);
+    expect(adminHandover.body.data.avgRiderWaitMinutes).toBeGreaterThan(0);
+    expect(adminHandover.body.data.handoverQueue.length).toBeGreaterThan(0);
+
+    const firstRow = adminHandover.body.data.handoverQueue[0];
+    expect(firstRow.orderId).toBeDefined();
+    expect(firstRow.pickerName).toBeDefined();
+    expect(typeof firstRow.waitTimeMinutes).toBe('number');
+    expect(['On Time', 'At Risk', 'Breached']).toContain(firstRow.slaStatus);
+
+    // BLR Manager automatically scopes to BLR-KOR-01
+    const blrHandover = await request(app)
+      .get('/api/v1/analytics/last-mile-handover')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+
+    expect(blrHandover.status).toBe(200);
+    expect(blrHandover.body.data.storeScope).toBe('BLR-KOR-01');
+    expect(
+      blrHandover.body.data.handoverQueue.every((row: any) => row.storeId === 'BLR-KOR-01')
+    ).toBe(true);
+
+    // BLR Manager attempting cross-store access receives 403
+    const crossStoreHandover = await request(app)
+      .get('/api/v1/analytics/last-mile-handover?storeId=DEL-IND-02')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+    expect(crossStoreHandover.status).toBe(403);
+
+    // Analyst has read access
+    const analystHandover = await request(app)
+      .get('/api/v1/analytics/last-mile-handover')
+      .set('Authorization', `Bearer ${analystToken}`);
+    expect(analystHandover.status).toBe(200);
+  });
 });

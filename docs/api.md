@@ -34,6 +34,7 @@ All analytics endpoints support query parameters:
 | `GET` | `/analytics/sku-pick-times` | Authenticated | Top 10 slowest SKUs to pick and correlation with order breaches |
 | `GET` | `/analytics/geofence-advisor` | Admin / Manager / Analyst | Rain & surge geofence radius advisor (`Ride`/`Handover` impact + store scoping) |
 | `POST` | `/analytics/geofence-advisor/alert` | Admin / Manager (own store) | Broadcast real-time Socket.IO `SURGE` geofence restriction alert |
+| `GET` | `/analytics/last-mile-handover` | Admin / Manager / Analyst | Rider wait outside hub, active riders vs pending orders, delayed handover SLA queue |
 | `GET` | `/analytics/store-comparison` | Admin / Analyst | Fleet leaderboard comparing all 5 dark stores |
 
 ---

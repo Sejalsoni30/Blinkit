@@ -15,6 +15,7 @@ import {
   MOCK_ALERTS,
   generateMockOrders,
   buildMockGeofenceAdvisory,
+  buildMockHandoverTelemetry,
 } from './mockData';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -122,6 +123,22 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
   // Analytics: Store Comparison Leaderboard
   if (url.includes('/analytics/store-comparison')) {
     return { success: true, data: MOCK_LEADERBOARD };
+  }
+
+  // Analytics: Last-Mile Handover
+  if (url.includes('/analytics/last-mile-handover')) {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+
+    return {
+      success: true,
+      data: buildMockHandoverTelemetry({
+        storeId: params.get('storeId') || undefined,
+        user: currentUser,
+      }),
+    };
   }
 
   // Analytics: Rain & Surge Geofence Advisor (Dispatch Alert)
