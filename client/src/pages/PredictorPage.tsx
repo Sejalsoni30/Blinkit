@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client.js';
 import { useStore } from '../context/StoreContext.js';
+import { RainSurgeSimulatorCard } from '../components/analytics/RainSurgeSimulator.js';
 import {
   Zap,
   Sliders,
@@ -402,6 +403,9 @@ export const PredictorPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Interactive Rain & Surge Geofence Simulator Card */}
+      <RainSurgeSimulatorCard />
     </div>
   );
 };

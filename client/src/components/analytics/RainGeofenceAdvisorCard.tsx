@@ -23,7 +23,9 @@ import {
   BellRing,
   ShieldCheck,
   TrendingUp,
+  SlidersHorizontal,
 } from 'lucide-react';
+import { RainSurgeSimulatorDrawer } from './RainSurgeSimulator.js';
 
 const SEVERITY_BADGE_MAP: Record<
   GeofenceAdvisorySeverity,
@@ -69,6 +71,7 @@ export const RainGeofenceAdvisorCard: React.FC = () => {
     message: string;
   } | null>(null);
   const [dispatching, setDispatching] = useState(false);
+  const [simulatorOpen, setSimulatorOpen] = useState(false);
 
   // Enforce Manager store lock synchronously on render so Store Managers never request another store
   const isManager = user?.role === 'MANAGER' && Boolean(user.storeId);
@@ -258,6 +261,15 @@ export const RainGeofenceAdvisorCard: React.FC = () => {
               <option value="NORMAL">Normal Load</option>
             </select>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setSimulatorOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-black text-xs rounded-xl border border-yellow-500/80 shadow-2xs transition-colors"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Rain &amp; Surge Simulator</span>
+          </button>
         </div>
       </div>
 
@@ -582,6 +594,22 @@ export const RainGeofenceAdvisorCard: React.FC = () => {
           {dispatchStatus.message}
         </div>
       )}
+
+      <RainSurgeSimulatorDrawer
+        isOpen={simulatorOpen}
+        onClose={() => setSimulatorOpen(false)}
+        baseline={{
+          storeId: scope.storeId,
+          storeName: scope.storeName,
+          baselinePickers:
+            stores.find((s) => s.storeId === scope.storeId)?.pickerCount ??
+            (stores.length > 0
+              ? Math.round(stores.reduce((sum, s) => sum + (s.pickerCount || 12), 0) / stores.length)
+              : 13),
+          baselineBreachPercent: Number((100 - slaContext.overallSlaComplianceRate).toFixed(1)),
+          baselineRadiusKm: recommendation.currentRadiusKm,
+        }}
+      />
     </section>
   );
 };
