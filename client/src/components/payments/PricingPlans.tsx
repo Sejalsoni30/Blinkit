@@ -11,9 +11,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.js';
 import { PayButton } from './PayButton.js';
+import { PaymentVerifiedResult } from '../../hooks/useRazorpayPayment.js';
 
 interface PricingPlansProps {
   compact?: boolean;
+  onPaymentSuccess?: (result: PaymentVerifiedResult) => void;
 }
 
 interface PlanTier {
@@ -80,7 +82,10 @@ const OPS_PLANS: PlanTier[] = [
   },
 ];
 
-export const PricingPlans: React.FC<PricingPlansProps> = ({ compact = false }) => {
+export const PricingPlans: React.FC<PricingPlansProps> = ({
+  compact = false,
+  onPaymentSuccess,
+}) => {
   const { user } = useAuth();
   const [customAmount, setCustomAmount] = useState<string>('499');
   const [customReceipt, setCustomReceipt] = useState<string>('blk_ops_test_01');
@@ -197,6 +202,7 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({ compact = false }) =
                     prefill={prefill}
                     variant={plan.highlight ? 'yellow' : 'dark'}
                     fullWidth
+                    onSuccess={onPaymentSuccess}
                   />
                 </div>
               </motion.div>
@@ -273,6 +279,7 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({ compact = false }) =
                   prefill={prefill}
                   variant="green"
                   fullWidth
+                  onSuccess={onPaymentSuccess}
                 />
               </div>
             </div>

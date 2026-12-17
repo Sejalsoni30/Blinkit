@@ -160,9 +160,12 @@ export type PaymentFlowStatus =
 export interface PaymentVerifiedResult {
   orderId: string;
   paymentId: string;
+  receipt: string;
   amountInr: number;
   planId?: string;
+  planLabel?: string;
   verifiedAt: string;
+  hmacVerified: boolean;
 }
 
 export interface InitiateRazorpayPaymentParams {
@@ -239,6 +242,8 @@ export const useRazorpayPayment = () => {
       const orderId: string | undefined = orderPayload?.order_id || orderPayload?.id;
       const amountInPaise: number | undefined = orderPayload?.amount;
       const currency: string = orderPayload?.currency || 'INR';
+      const resolvedReceipt: string =
+        orderPayload?.receipt || params.receipt || `blk_${Date.now()}`;
 
       if (!orderId || !amountInPaise) {
         throw new Error('Server returned an incomplete Razorpay order payload.');
@@ -301,9 +306,12 @@ export const useRazorpayPayment = () => {
             const verifiedResult: PaymentVerifiedResult = {
               orderId: paymentResponse.razorpay_order_id,
               paymentId: paymentResponse.razorpay_payment_id,
+              receipt: resolvedReceipt,
               amountInr: params.amount,
               planId: params.planId,
+              planLabel: params.description || params.planId || 'Custom Checkout',
               verifiedAt: new Date().toISOString(),
+              hmacVerified: Boolean(verifyRes.data?.success),
             };
 
             setResult(verifiedResult);
