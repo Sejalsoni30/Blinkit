@@ -25,6 +25,9 @@ import paymentRoutes from './routes/payment.routes.js';
 export const createApp = (): Express => {
   const app = express();
 
+  // Respect Render / reverse-proxy X-Forwarded-For headers for rate limiting & IP resolution
+  app.set('trust proxy', 1);
+
   // Security headers
   app.use(
     helmet({
@@ -32,11 +35,15 @@ export const createApp = (): Express => {
     })
   );
 
-  // CORS configuration
+  // CORS configuration (supports comma-separated CORS_ORIGIN entries)
+  const allowedOrigins = env.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.use(
     cors({
       origin: [
-        env.CORS_ORIGIN,
+        ...allowedOrigins,
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'http://localhost:5174',

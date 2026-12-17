@@ -11,11 +11,16 @@ export const connectDB = async (): Promise<void> => {
       return;
     }
 
-    let mongoUri = env.MONGODB_URI;
+    let mongoUri = env.MONGODB_URI?.trim();
 
     if (!mongoUri) {
       logger.info('No MONGODB_URI provided. Starting in-memory MongoDB server...');
-      mongod = await MongoMemoryServer.create();
+      mongod = await MongoMemoryServer.create({
+        instance: {
+          launchTimeout: 30000,
+          args: ['--wiredTigerCacheSizeGB', '0.25'],
+        },
+      });
       mongoUri = mongod.getUri();
       logger.info(`In-memory MongoDB initialized at: ${mongoUri}`);
     }
