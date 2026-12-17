@@ -49,7 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
   }
 
   const sidebarContent = (
-    <div className="flex flex-col justify-between h-full">
+    <div className="flex flex-col justify-between min-h-full">
       <div className="space-y-6">
         <div>
           <div className="flex items-center justify-between px-3 mb-2">
@@ -108,8 +108,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
 
   return (
     <>
-      {/* Desktop Sticky Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)] flex-col justify-between p-4 shrink-0 shadow-xs">
+      {/* Desktop Fixed Sidebar (stays pinned beneath sticky 4rem Navbar while page scrolls) */}
+      <aside className="hidden lg:flex fixed top-16 left-0 bottom-0 z-30 w-64 h-[calc(100vh-4rem)] bg-white border-r border-gray-200 flex-col justify-between p-4 overflow-y-auto shadow-xs">
         {sidebarContent}
       </aside>
 

@@ -12,7 +12,7 @@ export const Layout: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-      <div className="flex flex-1 relative">
+      <div className="flex flex-1 relative lg:pl-64">
         <Sidebar
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
