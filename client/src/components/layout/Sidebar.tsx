@@ -15,9 +15,15 @@ import {
   Bell,
   Trophy,
   CreditCard,
+  X,
 } from 'lucide-react';
 
-export const Sidebar: React.FC = () => {
+interface SidebarProps {
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMobile }) => {
   const { user } = useAuth();
   const isAdminOrAnalyst = user?.role === 'ADMIN' || user?.role === 'ANALYST';
 
@@ -40,12 +46,24 @@ export const Sidebar: React.FC = () => {
     navItems.push({ name: 'Store Leaderboard', path: '/comparison', icon: Trophy });
   }
 
-  return (
-    <aside className="w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)] flex flex-col justify-between p-4 shrink-0 shadow-xs">
+  const sidebarContent = (
+    <div className="flex flex-col justify-between h-full">
       <div className="space-y-6">
         <div>
-          <div className="text-[11px] font-bold tracking-wider uppercase text-gray-400 px-3 mb-2">
-            Operations Pipeline
+          <div className="flex items-center justify-between px-3 mb-2">
+            <span className="text-[11px] font-bold tracking-wider uppercase text-gray-400">
+              Operations Pipeline
+            </span>
+            {onCloseMobile && (
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="lg:hidden p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                aria-label="Close navigation menu"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
           <nav className="space-y-1">
             {navItems.map((item) => {
@@ -55,6 +73,7 @@ export const Sidebar: React.FC = () => {
                   key={item.path}
                   to={item.path}
                   end={item.path === '/'}
+                  onClick={onCloseMobile}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                       isActive
@@ -73,7 +92,7 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* SLA Target Banner in Sidebar footer */}
-      <div className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl">
+      <div className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl mt-6">
         <div className="flex items-center gap-2 mb-1">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
           <span className="text-[11px] font-extrabold text-emerald-900">Blinkit 10m SLA</span>
@@ -82,6 +101,29 @@ export const Sidebar: React.FC = () => {
           Target: &gt;90% delivered under 600 seconds.
         </p>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:flex w-64 bg-white border-r border-gray-200 min-h-[calc(100vh-4rem)] flex-col justify-between p-4 shrink-0 shadow-xs">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile / Tablet Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-white h-full p-4 shadow-2xl overflow-y-auto">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './Navbar.js';
 import { Sidebar } from './Sidebar.js';
@@ -7,13 +7,17 @@ import { AlertCircle, X } from 'lucide-react';
 
 export const Layout: React.FC = () => {
   const { latestNotification, clearNotification } = useSocket();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
-      <Navbar />
-      <div className="flex flex-1">
-        <Sidebar />
-        <main className="flex-1 p-6 max-w-7xl mx-auto w-full overflow-x-hidden">
+      <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+      <div className="flex flex-1 relative">
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl mx-auto w-full overflow-x-hidden">
           {/* Floating Live Realtime Alert Toast Notification */}
           {latestNotification && (
             <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-lg flex items-start justify-between animate-bounce">

@@ -18,32 +18,32 @@ export const LandingNavbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100 transition-all">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 rounded-xl bg-blinkit-yellow flex items-center justify-center font-black text-xl text-gray-950 shadow-inner group-hover:scale-105 transition-transform">
+        <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-blinkit-yellow flex items-center justify-center font-black text-xl text-gray-950 shadow-inner group-hover:scale-105 transition-transform shrink-0">
             b
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-lg tracking-tight text-gray-900">
+          <div className="leading-none">
+            <div className="flex items-center gap-2 whitespace-nowrap">
+              <span className="font-extrabold text-lg tracking-tight text-gray-900 leading-none">
                 blink<span className="text-blinkit-green">it</span>
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-yellow-100 text-yellow-900 px-2 py-0.5 rounded-full border border-yellow-300">
+              <span className="text-[10px] font-bold uppercase tracking-wider bg-yellow-100 text-yellow-900 px-2 py-0.5 rounded-full border border-yellow-300 whitespace-nowrap">
                 Ops Analyzer
               </span>
             </div>
-            <p className="text-[10px] text-gray-400 font-medium hidden sm:block">10-Minute Dark Store Intelligence</p>
+            <p className="text-[10px] text-gray-400 font-medium hidden sm:block mt-1 whitespace-nowrap">10-Minute Dark Store Intelligence</p>
           </div>
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="hidden md:flex items-center gap-6 lg:gap-8">
           {navLinks.map((link) => (
             <a
               key={link.name}
               href={link.href}
-              className="text-xs font-bold text-gray-600 hover:text-gray-950 transition-colors"
+              className="text-xs font-bold text-gray-600 hover:text-gray-950 transition-colors whitespace-nowrap"
             >
               {link.name}
             </a>
@@ -51,30 +51,30 @@ export const LandingNavbar: React.FC = () => {
         </nav>
 
         {/* CTA Buttons */}
-        <div className="hidden sm:flex items-center gap-3">
+        <div className="hidden sm:flex items-center gap-3 shrink-0">
           {user ? (
             <Link
               to="/dashboard"
-              className="flex items-center gap-2 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 text-xs font-black rounded-xl shadow-xs hover:shadow-md transition-all"
+              className="flex items-center gap-2 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 text-xs font-black rounded-xl shadow-xs hover:shadow-md transition-all whitespace-nowrap"
             >
-              <LayoutDashboard className="w-4 h-4" />
+              <LayoutDashboard className="w-4 h-4 shrink-0" />
               <span>Go to Dashboard</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+              <ArrowRight className="w-3.5 h-3.5 ml-0.5 shrink-0" />
             </Link>
           ) : (
             <>
               <Link
                 to="/login"
-                className="px-3.5 py-2 text-xs font-bold text-gray-700 hover:text-gray-950 transition-colors"
+                className="px-3.5 py-2 text-xs font-bold text-gray-700 hover:text-gray-950 transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
               <Link
                 to="/login"
-                className="flex items-center gap-1.5 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 text-xs font-black rounded-xl shadow-xs hover:shadow-md transition-all"
+                className="flex items-center gap-1.5 px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-gray-950 text-xs font-black rounded-xl shadow-xs hover:shadow-md transition-all whitespace-nowrap"
               >
                 <span>Get Started</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             </>
           )}
