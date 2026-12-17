@@ -35,6 +35,7 @@ All analytics endpoints support query parameters:
 | `GET` | `/analytics/geofence-advisor` | Admin / Manager / Analyst | Rain & surge geofence radius advisor (`Ride`/`Handover` impact + store scoping) |
 | `POST` | `/analytics/geofence-advisor/alert` | Admin / Manager (own store) | Broadcast real-time Socket.IO `SURGE` geofence restriction alert |
 | `GET` | `/analytics/last-mile-handover` | Admin / Manager / Analyst | Rider wait outside hub, active riders vs pending orders, delayed handover SLA queue |
+| `POST` | `/pickers/auto-assign` | Admin / Manager (own store) | Auto-assign standby pickers from congestion heatmap utilization analysis |
 | `GET` | `/analytics/store-comparison` | Admin / Analyst | Fleet leaderboard comparing all 5 dark stores |
 
 ---

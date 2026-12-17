@@ -21,6 +21,25 @@ export class PickerController {
       next(err);
     }
   }
+
+  async autoAssignStandby(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { storeId, allocations, projectedSlaMinutesSaved } = req.body;
+      const effectiveStoreId =
+        req.user?.role === 'MANAGER' && req.user.storeId ? req.user.storeId : storeId || 'ALL';
+
+      const dispatchResult = await pickerService.autoAssignStandbyPickers({
+        storeId: effectiveStoreId,
+        allocations,
+        projectedSlaMinutesSaved: Number(projectedSlaMinutesSaved),
+        assignedBy: req.user?.name || req.user?.email || 'Store Ops',
+      });
+
+      res.status(200).json({ success: true, data: dispatchResult });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const pickerController = new PickerController();

@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useStore } from '../context/StoreContext.js';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton.js';
 import { ExportButton } from '../components/common/ExportButton.js';
+import { ShiftPickerAllocationWidget } from '../components/analytics/ShiftPickerAllocationWidget.js';
 import { Grid, Clock, AlertTriangle, Layers, TrendingUp } from 'lucide-react';
 
 export const SkuAislePage: React.FC = () => {
@@ -158,6 +159,9 @@ export const SkuAislePage: React.FC = () => {
           <strong className="text-gray-700">Actionable insight:</strong> Aisle 2 (Fruits & Veg) and Aisle 3 (Snacks) experience intense concurrency bottlenecks between 18:00 and 21:00. Recommend zoning pickers by aisle rather than per-order routing during evening surges.
         </div>
       </div>
+
+      {/* Shift & Picker Allocation Widget powered by congestion heatmap data */}
+      <ShiftPickerAllocationWidget heatmapData={heatmap} />
 
       {/* Slowest to Pick SKUs Table */}
       <div className="bg-white border border-gray-200 rounded-2xl shadow-xs overflow-hidden">

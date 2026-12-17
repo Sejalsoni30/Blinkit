@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useStore } from '../context/StoreContext.js';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton.js';
 import { ExportButton } from '../components/common/ExportButton.js';
+import { ShiftPickerAllocationWidget } from '../components/analytics/ShiftPickerAllocationWidget.js';
 import { Clock, AlertTriangle, Users, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -150,6 +151,9 @@ export const StaffingPage: React.FC = () => {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {/* Shift & Picker Allocation Widget powered by aisle congestion heatmap */}
+      <ShiftPickerAllocationWidget />
 
       {/* Hourly Understaffing Breakdown Table */}
       <div className="bg-white border border-gray-200 rounded-2xl shadow-xs overflow-hidden">

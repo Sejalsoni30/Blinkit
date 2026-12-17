@@ -209,6 +209,51 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     };
   }
 
+  // Pickers: Auto-Assign Standby Pickers
+  if (url.includes('/pickers/auto-assign') && method === 'post') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    let allocations: any[] = [];
+    let storeId = currentUser?.role === 'MANAGER' && currentUser.storeId ? currentUser.storeId : 'ALL';
+    let projectedSlaMinutesSaved = 1.45;
+    try {
+      const parsed = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+      if (Array.isArray(parsed?.allocations)) allocations = parsed.allocations;
+      if (parsed?.storeId && currentUser?.role !== 'MANAGER') storeId = parsed.storeId;
+      if (parsed?.projectedSlaMinutesSaved !== undefined) {
+        projectedSlaMinutesSaved = Number(parsed.projectedSlaMinutesSaved);
+      }
+    } catch {}
+
+    const rebalanced = allocations.filter((a) => (a?.standbyAdded || 0) > 0);
+    const totalStandbyAssigned = rebalanced.reduce((sum, a) => sum + (a?.standbyAdded || 0), 0);
+    const aisleSummary = rebalanced.map((a) => `${a.aisle} (+${a.standbyAdded})`).join(', ');
+
+    return {
+      success: true,
+      data: {
+        assignmentId: `STBY-${Date.now().toString().slice(-6)}`,
+        storeId,
+        totalStandbyAssigned,
+        aislesRebalanced: rebalanced.length,
+        projectedSlaMinutesSaved: Number(projectedSlaMinutesSaved.toFixed(2)),
+        assignedBy: currentUser?.name || 'Store Ops',
+        assignedAt: new Date().toISOString(),
+        allocations: rebalanced,
+        message: `Auto-assigned ${totalStandbyAssigned} standby pickers across ${
+          aisleSummary || 'peak aisles'
+        }. Projected SLA savings: ${projectedSlaMinutesSaved.toFixed(2)} min/order.`,
+      },
+    };
+  }
+
   // Picker Leaderboard
   if (url.includes('/pickers')) {
     return { success: true, data: MOCK_PICKERS };

@@ -251,4 +251,46 @@ describe('Blinkit Server API Integration Tests', () => {
       .set('Authorization', `Bearer ${analystToken}`);
     expect(analystHandover.status).toBe(200);
   });
+
+  it('POST /api/v1/pickers/auto-assign allocates standby pickers and enforces RBAC store scoping', async () => {
+    const payload = {
+      storeId: 'BLR-KOR-01',
+      projectedSlaMinutesSaved: 1.45,
+      allocations: [
+        {
+          aisle: 'Aisle 2',
+          currentPickers: 2,
+          optimalPickers: 3,
+          standbyAdded: 1,
+          peakUtilizationPercent: 108,
+        },
+      ],
+    };
+
+    // BLR Manager can auto-assign for own store BLR-KOR-01
+    const mgrRes = await request(app)
+      .post('/api/v1/pickers/auto-assign')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send(payload);
+
+    expect(mgrRes.status).toBe(200);
+    expect(mgrRes.body.success).toBe(true);
+    expect(mgrRes.body.data.storeId).toBe('BLR-KOR-01');
+    expect(mgrRes.body.data.totalStandbyAssigned).toBe(1);
+    expect(mgrRes.body.data.projectedSlaMinutesSaved).toBe(1.45);
+
+    // BLR Manager attempting to allocate standby pickers for DEL-IND-02 gets 403
+    const crossMgrRes = await request(app)
+      .post('/api/v1/pickers/auto-assign')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ ...payload, storeId: 'DEL-IND-02' });
+    expect(crossMgrRes.status).toBe(403);
+
+    // Read-only Analyst gets 403 on mutation
+    const analystRes = await request(app)
+      .post('/api/v1/pickers/auto-assign')
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send(payload);
+    expect(analystRes.status).toBe(403);
+  });
 });
