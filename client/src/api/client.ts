@@ -16,6 +16,9 @@ import {
   generateMockOrders,
   buildMockGeofenceAdvisory,
   buildMockHandoverTelemetry,
+  buildMockOverviewForScope,
+  buildMockStageFunnelForScope,
+  buildMockHourlyForScope,
 } from './mockData';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
@@ -72,22 +75,35 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     return { success: true, data: MOCK_STORES };
   }
 
-  // Analytics: Overview
+  // Analytics: Overview (store-scoped)
   if (url.includes('/analytics/overview')) {
-    return { success: true, data: MOCK_OVERVIEW };
-  }
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
 
-  // Analytics: Stage Funnel
-  if (url.includes('/analytics/stage-breakdown')) {
     return {
       success: true,
-      data: {
-        stages: MOCK_STAGES,
-        avgTotalSeconds: 440,
-        p90TotalSeconds: 580,
-        slaTargetSeconds: 600,
-        totalOrdersEvaluated: 10000,
-      },
+      data: buildMockOverviewForScope({
+        storeId: params.get('storeId') || undefined,
+        user: currentUser,
+      }),
+    };
+  }
+
+  // Analytics: Stage Funnel (store-scoped)
+  if (url.includes('/analytics/stage-breakdown')) {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+
+    return {
+      success: true,
+      data: buildMockStageFunnelForScope({
+        storeId: params.get('storeId') || undefined,
+        user: currentUser,
+      }),
     };
   }
 
@@ -102,11 +118,19 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     };
   }
 
-  // Analytics: Hourly Demand
+  // Analytics: Hourly Demand (store-scoped)
   if (url.includes('/analytics/hourly-demand')) {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+
     return {
       success: true,
-      data: MOCK_HOURLY,
+      data: buildMockHourlyForScope({
+        storeId: params.get('storeId') || undefined,
+        user: currentUser,
+      }),
     };
   }
 

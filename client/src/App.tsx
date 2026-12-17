@@ -8,6 +8,7 @@ import { SocketProvider } from './context/SocketContext.js';
 import { Layout } from './components/layout/Layout.js';
 import { LandingPage } from './pages/LandingPage.js';
 import { DashboardPage } from './pages/DashboardPage.js';
+import { FulfillmentFunnelPage } from './pages/FulfillmentFunnelPage.js';
 import { OrdersPage } from './pages/OrdersPage.js';
 import { RootCausePage } from './pages/RootCausePage.js';
 import { SkuAislePage } from './pages/SkuAislePage.js';
@@ -76,7 +77,7 @@ export const App: React.FC = () => {
                   }
                 >
                   <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/funnel" element={<DashboardPage />} />
+                  <Route path="/funnel" element={<FulfillmentFunnelPage />} />
                   <Route path="/orders" element={<OrdersPage />} />
                   <Route path="/root-causes" element={<RootCausePage />} />
                   <Route path="/sku-aisle" element={<SkuAislePage />} />

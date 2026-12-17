@@ -1027,3 +1027,258 @@ export const buildMockHandoverTelemetry = (opts: {
     handoverQueue,
   };
 };
+
+interface StoreMockTelemetryProfile {
+  slaComplianceRate: number;
+  totalOrders: number;
+  avgTotalSeconds: number;
+  avgPickSeconds: number;
+  substitutionRate: number;
+  slaChange: number;
+  deliveryTimeChangeSec: number;
+  stages: {
+    assign: [number, number]; // [avg, p90]
+    pick: [number, number];
+    pack: [number, number];
+    handover: [number, number];
+    ride: [number, number];
+  };
+  p90TotalSeconds: number;
+}
+
+const STORE_TELEMETRY_PROFILES: Record<string, StoreMockTelemetryProfile> = {
+  ALL: {
+    slaComplianceRate: 91.2,
+    totalOrders: 10000,
+    avgTotalSeconds: 440,
+    avgPickSeconds: 155,
+    substitutionRate: 2.1,
+    slaChange: 1.4,
+    deliveryTimeChangeSec: -14,
+    p90TotalSeconds: 580,
+    stages: {
+      assign: [21, 32],
+      pick: [155, 220],
+      pack: [44, 65],
+      handover: [42, 58],
+      ride: [178, 260],
+    },
+  },
+  'BLR-KOR-01': {
+    slaComplianceRate: 92.4,
+    totalOrders: 2480,
+    avgTotalSeconds: 416,
+    avgPickSeconds: 148,
+    substitutionRate: 1.6,
+    slaChange: 2.1,
+    deliveryTimeChangeSec: -19,
+    p90TotalSeconds: 552,
+    stages: {
+      assign: [19, 28],
+      pick: [148, 205],
+      pack: [41, 58],
+      handover: [38, 52],
+      ride: [170, 238],
+    },
+  },
+  'DEL-IND-02': {
+    slaComplianceRate: 90.6,
+    totalOrders: 2150,
+    avgTotalSeconds: 454,
+    avgPickSeconds: 186,
+    substitutionRate: 2.3,
+    slaChange: 0.8,
+    deliveryTimeChangeSec: -7,
+    p90TotalSeconds: 594,
+    stages: {
+      assign: [22, 34],
+      pick: [186, 254], // Pick bottleneck (>180s)
+      pack: [44, 66],
+      handover: [42, 57],
+      ride: [160, 230],
+    },
+  },
+  'MUM-AND-03': {
+    slaComplianceRate: 88.2,
+    totalOrders: 2790,
+    avgTotalSeconds: 498,
+    avgPickSeconds: 162,
+    substitutionRate: 2.5,
+    slaChange: -1.6,
+    deliveryTimeChangeSec: 22,
+    p90TotalSeconds: 634,
+    stages: {
+      assign: [24, 36],
+      pick: [162, 228],
+      pack: [47, 70],
+      handover: [59, 88], // Handover bottleneck (>45s)
+      ride: [256, 338], // Ride rain bottleneck (>240s)
+    },
+  },
+  'GGN-SEC-04': {
+    slaComplianceRate: 89.4,
+    totalOrders: 1460,
+    avgTotalSeconds: 468,
+    avgPickSeconds: 168,
+    substitutionRate: 2.8,
+    slaChange: -0.9,
+    deliveryTimeChangeSec: 11,
+    p90TotalSeconds: 608,
+    stages: {
+      assign: [23, 35],
+      pick: [168, 234],
+      pack: [58, 86], // Pack bottleneck (>50s)
+      handover: [54, 79], // Handover bottleneck (>45s)
+      ride: [165, 236],
+    },
+  },
+  'HYD-HIT-05': {
+    slaComplianceRate: 90.2,
+    totalOrders: 1820,
+    avgTotalSeconds: 450,
+    avgPickSeconds: 159,
+    substitutionRate: 1.9,
+    slaChange: 1.1,
+    deliveryTimeChangeSec: -10,
+    p90TotalSeconds: 590,
+    stages: {
+      assign: [20, 30],
+      pick: [159, 222],
+      pack: [46, 67],
+      handover: [51, 74], // Handover bottleneck (>45s)
+      ride: [174, 245],
+    },
+  },
+};
+
+export const buildMockOverviewForScope = (opts: {
+  storeId?: string;
+  user?: User | null;
+}) => {
+  const effectiveStoreId =
+    opts.user?.role === 'MANAGER' && opts.user.storeId
+      ? opts.user.storeId
+      : opts.storeId && STORE_TELEMETRY_PROFILES[opts.storeId]
+      ? opts.storeId
+      : 'ALL';
+
+  const prof = STORE_TELEMETRY_PROFILES[effectiveStoreId] || STORE_TELEMETRY_PROFILES.ALL;
+  const breachedOrders = Math.round(prof.totalOrders * ((100 - prof.slaComplianceRate) / 100));
+
+  return {
+    metrics: {
+      totalOrders: prof.totalOrders,
+      slaComplianceRate: prof.slaComplianceRate,
+      breachedOrders,
+      avgTotalSeconds: prof.avgTotalSeconds,
+      avgPickSeconds: prof.avgPickSeconds,
+      substitutionRate: prof.substitutionRate,
+      totalAmount: Math.round(prof.totalOrders * 384.5),
+      avgItemCount: 4.2,
+    },
+    trend: {
+      slaChange: prof.slaChange,
+      orderChange: effectiveStoreId === 'MUM-AND-03' ? 8.4 : 5.2,
+      breachChange: prof.slaChange >= 0 ? -3.8 : 4.2,
+      deliveryTimeChangeSec: prof.deliveryTimeChangeSec,
+    },
+  };
+};
+
+export const buildMockStageFunnelForScope = (opts: {
+  storeId?: string;
+  user?: User | null;
+}) => {
+  const effectiveStoreId =
+    opts.user?.role === 'MANAGER' && opts.user.storeId
+      ? opts.user.storeId
+      : opts.storeId && STORE_TELEMETRY_PROFILES[opts.storeId]
+      ? opts.storeId
+      : 'ALL';
+
+  const prof = STORE_TELEMETRY_PROFILES[effectiveStoreId] || STORE_TELEMETRY_PROFILES.ALL;
+
+  const stages: StageFunnelItem[] = [
+    {
+      id: 'assign',
+      name: 'Order Assignment',
+      description: 'Placed to Picker Assigned',
+      avgSeconds: prof.stages.assign[0],
+      p90Seconds: prof.stages.assign[1],
+      targetSeconds: 25,
+      isBottleneck: prof.stages.assign[0] > 25,
+    },
+    {
+      id: 'pick',
+      name: 'Item Picking',
+      description: 'Picker picking items across aisles',
+      avgSeconds: prof.stages.pick[0],
+      p90Seconds: prof.stages.pick[1],
+      targetSeconds: 180,
+      isBottleneck: prof.stages.pick[0] > 180,
+    },
+    {
+      id: 'pack',
+      name: 'Bagging & QC Pack',
+      description: 'Verification, bagging & sealing',
+      avgSeconds: prof.stages.pack[0],
+      p90Seconds: prof.stages.pack[1],
+      targetSeconds: 50,
+      isBottleneck: prof.stages.pack[0] > 50,
+    },
+    {
+      id: 'handover',
+      name: 'Rider Handover',
+      description: 'Bag handoff to delivery rider',
+      avgSeconds: prof.stages.handover[0],
+      p90Seconds: prof.stages.handover[1],
+      targetSeconds: 45,
+      isBottleneck: prof.stages.handover[0] > 45,
+    },
+    {
+      id: 'ride',
+      name: 'Rider Transit (Last Mile)',
+      description: 'Rider transit to customer doorstep',
+      avgSeconds: prof.stages.ride[0],
+      p90Seconds: prof.stages.ride[1],
+      targetSeconds: 240,
+      isBottleneck: prof.stages.ride[0] > 240,
+    },
+  ];
+
+  return {
+    totalOrdersEvaluated: prof.totalOrders,
+    avgTotalSeconds: prof.avgTotalSeconds,
+    p90TotalSeconds: prof.p90TotalSeconds,
+    slaTargetSeconds: 600,
+    stages,
+  };
+};
+
+export const buildMockHourlyForScope = (opts: {
+  storeId?: string;
+  user?: User | null;
+}) => {
+  const effectiveStoreId =
+    opts.user?.role === 'MANAGER' && opts.user.storeId
+      ? opts.user.storeId
+      : opts.storeId && STORE_TELEMETRY_PROFILES[opts.storeId]
+      ? opts.storeId
+      : 'ALL';
+
+  const prof = STORE_TELEMETRY_PROFILES[effectiveStoreId] || STORE_TELEMETRY_PROFILES.ALL;
+  const scaleFactor = effectiveStoreId === 'ALL' ? 1 : prof.totalOrders / 10000;
+  const slaOffset = Number((prof.slaComplianceRate - 91.2).toFixed(1));
+
+  return MOCK_HOURLY.map((h) => {
+    const orderCount = Math.max(4, Math.round(h.orderCount * (effectiveStoreId === 'ALL' ? 1 : 0.72 + scaleFactor)));
+    const slaCompliance = Number(Math.min(98.5, Math.max(76.0, h.slaCompliance + slaOffset)).toFixed(1));
+    return {
+      ...h,
+      orderCount,
+      breachCount: Math.max(0, Math.round(orderCount * ((100 - slaCompliance) / 100))),
+      slaCompliance,
+      avgTotalSeconds: Math.round(h.avgTotalSeconds + (prof.avgTotalSeconds - 440)),
+    };
+  });
+};
