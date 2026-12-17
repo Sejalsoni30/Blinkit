@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useSocket } from '../context/SocketContext.js';
 import { useStore } from '../context/StoreContext.js';
 import { Alert } from '../types/index.js';
+import { CriticalSkuWatchlist } from '../components/analytics/CriticalSkuWatchlist.js';
 import { Bell, CheckCircle2, AlertTriangle, ShieldAlert, Filter } from 'lucide-react';
 
 export const AlertsPage: React.FC = () => {
@@ -49,6 +50,9 @@ export const AlertsPage: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {/* Critical SKU Watchlist — Upgraded Stockout Alerts */}
+      <CriticalSkuWatchlist />
 
       {/* Alerts Feed */}
       {filteredAlerts.length === 0 ? (

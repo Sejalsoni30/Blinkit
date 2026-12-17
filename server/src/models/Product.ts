@@ -13,6 +13,10 @@ export interface IProduct {
   weightGrams: number;
   isPopular: boolean;
   substitutionSku?: string;
+  restockRequested?: boolean;
+  restockPoNumber?: string;
+  restockRequestedAt?: Date;
+  restockRequestedBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -31,6 +35,10 @@ const ProductSchema = new Schema<IProduct>(
     weightGrams: { type: Number, default: 500 },
     isPopular: { type: Boolean, default: false },
     substitutionSku: { type: String },
+    restockRequested: { type: Boolean, default: false },
+    restockPoNumber: { type: String },
+    restockRequestedAt: { type: Date },
+    restockRequestedBy: { type: String },
   },
   { timestamps: true }
 );

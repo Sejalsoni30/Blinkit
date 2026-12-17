@@ -288,9 +288,53 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     return {
       success: true,
       data: {
-        totalLowStockItems: 4,
-        criticalStockoutRiskCount: 2,
+        totalLowStockItems: MOCK_INVENTORY_ITEMS.length,
+        criticalStockoutRiskCount: MOCK_INVENTORY_ITEMS.filter((i) => i.riskLevel === 'CRITICAL').length,
         items: MOCK_INVENTORY_ITEMS,
+      },
+    };
+  }
+
+  // Products: Trigger PO / Restock Request
+  if (url.includes('/products/restock-request') && method === 'post') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    let sku = 'SKU-1002';
+    let storeId = currentUser?.role === 'MANAGER' && currentUser.storeId ? currentUser.storeId : 'ALL';
+    let requestedQty: number | undefined;
+    try {
+      const parsed = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+      if (parsed?.sku) sku = parsed.sku;
+      if (parsed?.storeId && currentUser?.role !== 'MANAGER') storeId = parsed.storeId;
+      if (parsed?.requestedQty) requestedQty = Number(parsed.requestedQty);
+    } catch {}
+
+    const matched = MOCK_INVENTORY_ITEMS.find((item) => item.sku === sku);
+    const poNumber = `PO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const resolvedQty = requestedQty ?? matched?.suggestedReorderQty ?? 60;
+    if (matched) {
+      matched.restockRequested = true;
+    }
+
+    return {
+      success: true,
+      data: {
+        sku,
+        name: matched?.name || sku,
+        storeId,
+        status: 'RESTOCK_REQUESTED',
+        poNumber,
+        requestedQty: resolvedQty,
+        requestedBy: currentUser?.name || 'Ops Manager',
+        requestedAt: new Date().toISOString(),
+        message: `Purchase Order ${poNumber} raised for ${matched?.name || sku} (+${resolvedQty} units).`,
       },
     };
   }

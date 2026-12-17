@@ -4,6 +4,7 @@ import { api } from '../api/client.js';
 import { useStore } from '../context/StoreContext.js';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton.js';
 import { ExportButton } from '../components/common/ExportButton.js';
+import { CriticalSkuWatchlist } from '../components/analytics/CriticalSkuWatchlist.js';
 import { Boxes, AlertOctagon, Repeat, ShoppingCart } from 'lucide-react';
 
 export const InventoryPage: React.FC = () => {
@@ -90,6 +91,9 @@ export const InventoryPage: React.FC = () => {
           <p className="text-xs text-gray-400 mt-1">Delay added when item is substituted</p>
         </div>
       </div>
+
+      {/* Upgraded Critical SKU Watchlist (Top 5 Fast-Moving Running Low) */}
+      <CriticalSkuWatchlist items={items} />
 
       {/* Low Stock Table */}
       <div className="bg-white border border-gray-200 rounded-2xl shadow-xs overflow-hidden">

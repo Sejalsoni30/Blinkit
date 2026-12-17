@@ -293,4 +293,50 @@ describe('Blinkit Server API Integration Tests', () => {
       .send(payload);
     expect(analystRes.status).toBe(403);
   });
+
+  it('GET /api/v1/products/inventory-risk and POST /api/v1/products/restock-request support Critical SKU Watchlist and PO triggers', async () => {
+    const riskRes = await request(app)
+      .get('/api/v1/products/inventory-risk')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(riskRes.status).toBe(200);
+    expect(riskRes.body.success).toBe(true);
+    expect(riskRes.body.data.items.length).toBeGreaterThan(0);
+
+    const firstSku = riskRes.body.data.items[0];
+    expect(firstSku.burnRatePerHour).toBeGreaterThan(0);
+    expect(firstSku.estimatedHoursToStockout).toBeGreaterThan(0);
+    expect(firstSku.estimatedMinutesToStockout).toBeGreaterThan(0);
+
+    // Admin can trigger a PO for a critical SKU
+    const poRes = await request(app)
+      .post('/api/v1/products/restock-request')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ sku: firstSku.sku, storeId: 'BLR-KOR-01' });
+
+    expect(poRes.status).toBe(200);
+    expect(poRes.body.success).toBe(true);
+    expect(poRes.body.data.status).toBe('RESTOCK_REQUESTED');
+    expect(poRes.body.data.poNumber).toMatch(/^PO-\d{4}-\d{4}$/);
+
+    // Subsequent inventory-risk call reflects restockRequested = true
+    const refreshedRisk = await request(app)
+      .get('/api/v1/products/inventory-risk')
+      .set('Authorization', `Bearer ${adminToken}`);
+    const updatedSku = refreshedRisk.body.data.items.find((i: any) => i.sku === firstSku.sku);
+    expect(updatedSku?.restockRequested).toBe(true);
+
+    // Cross-store Manager gets 403, Analyst gets 403
+    const crossMgrPo = await request(app)
+      .post('/api/v1/products/restock-request')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ sku: firstSku.sku, storeId: 'DEL-IND-02' });
+    expect(crossMgrPo.status).toBe(403);
+
+    const analystPo = await request(app)
+      .post('/api/v1/products/restock-request')
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send({ sku: firstSku.sku, storeId: 'BLR-KOR-01' });
+    expect(analystPo.status).toBe(403);
+  });
 });
