@@ -164,13 +164,24 @@ export interface PaymentVerifiedResult {
   amountInr: number;
   planId?: string;
   planLabel?: string;
+  promoCode?: string;
+  promoDiscountInr?: number;
+  surgeFeeInr?: number;
   verifiedAt: string;
   hmacVerified: boolean;
 }
 
 export interface InitiateRazorpayPaymentParams {
-  amount: number; // INR
+  amount?: number; // INR fallback
+  customAmountInr?: number;
   planId?: string;
+  planQuantity?: number;
+  addons?: { id: string; quantity: number }[];
+  promoCode?: string;
+  storeId?: string;
+  weatherMode?: 'AUTO' | 'CLEAR' | 'HEAVY_RAIN';
+  surgeMode?: 'AUTO' | 'NORMAL' | 'HIGH_SURGE';
+  applyGeofenceSurge?: boolean;
   receipt?: string;
   notes?: Record<string, string | number>;
   description?: string;
@@ -212,8 +223,16 @@ export const useRazorpayPayment = () => {
       return;
     }
 
-    if (!Number.isFinite(params.amount) || params.amount < 1) {
-      const msg = 'Please enter a valid payable amount of at least ₹1 INR.';
+    const hasValidCustomOrLegacyAmount =
+      (params.customAmountInr !== undefined &&
+        Number.isFinite(params.customAmountInr) &&
+        params.customAmountInr >= 1) ||
+      (params.amount !== undefined && Number.isFinite(params.amount) && params.amount >= 1);
+    const hasCatalogPlan = Boolean(params.planId && params.planId !== 'custom-addon');
+    const hasAddons = Array.isArray(params.addons) && params.addons.some((a) => a.quantity > 0);
+
+    if (!hasValidCustomOrLegacyAmount && !hasCatalogPlan && !hasAddons) {
+      const msg = 'Please select a plan or enter a valid payable amount of at least ₹1 INR.';
       setStatus('error');
       setError(msg);
       params.onError?.(msg);
@@ -223,14 +242,22 @@ export const useRazorpayPayment = () => {
     try {
       setStatus('creating_order');
 
-      // Load Razorpay Checkout script & create backend order concurrently
+      // Load Razorpay Checkout script & create backend order (server computes cart total, promos & surge)
       const [, createOrderRes] = await Promise.all([
         loadRazorpayScript(),
         axios.post(
           resolvePaymentUrl('/api/payments/create-order'),
           {
             amount: params.amount,
+            customAmountInr: params.customAmountInr,
             planId: params.planId,
+            planQuantity: params.planQuantity,
+            addons: params.addons,
+            promoCode: params.promoCode?.trim() || undefined,
+            storeId: params.storeId,
+            weatherMode: params.weatherMode,
+            surgeMode: params.surgeMode,
+            applyGeofenceSurge: params.applyGeofenceSurge,
             receipt: params.receipt,
             notes: params.notes,
           },
@@ -239,6 +266,7 @@ export const useRazorpayPayment = () => {
       ]);
 
       const orderPayload = createOrderRes.data?.data ?? createOrderRes.data;
+      const serverQuote = createOrderRes.data?.quote ?? orderPayload?.quote;
       const orderId: string | undefined = orderPayload?.order_id || orderPayload?.id;
       const amountInPaise: number | undefined = orderPayload?.amount;
       const currency: string = orderPayload?.currency || 'INR';
@@ -248,6 +276,8 @@ export const useRazorpayPayment = () => {
       if (!orderId || !amountInPaise) {
         throw new Error('Server returned an incomplete Razorpay order payload.');
       }
+
+      const resolvedAmountInr = Number((amountInPaise / 100).toFixed(2));
 
       if (!window.Razorpay) {
         throw new Error('Razorpay Checkout SDK is unavailable on window.');
@@ -307,9 +337,12 @@ export const useRazorpayPayment = () => {
               orderId: paymentResponse.razorpay_order_id,
               paymentId: paymentResponse.razorpay_payment_id,
               receipt: resolvedReceipt,
-              amountInr: params.amount,
+              amountInr: resolvedAmountInr,
               planId: params.planId,
               planLabel: params.description || params.planId || 'Custom Checkout',
+              promoCode: serverQuote?.promoApplied ? serverQuote.promoCode : undefined,
+              promoDiscountInr: serverQuote?.promoDiscountInr,
+              surgeFeeInr: serverQuote?.surgeFeeInr,
               verifiedAt: new Date().toISOString(),
               hmacVerified: Boolean(verifyRes.data?.success),
             };

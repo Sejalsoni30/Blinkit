@@ -211,5 +211,94 @@ describe('Razorpay Payment Service & API Endpoints', () => {
       expect(badDigestRes.status).toBe(400);
       expect(badDigestRes.body.success).toBe(false);
     });
+
+    it('GET /api/payments/promotions and POST /api/payments/calculate compute discounts, min order checks & geofence surge', async () => {
+      const app = createApp();
+
+      const promosRes = await request(app).get('/api/payments/promotions?weatherMode=HEAVY_RAIN');
+      expect(promosRes.status).toBe(200);
+      expect(promosRes.body.success).toBe(true);
+      expect(promosRes.body.data.plans).toHaveLength(3);
+      expect(promosRes.body.data.promotions.length).toBeGreaterThanOrEqual(4);
+      expect(promosRes.body.data.geofenceSurge.surgeFeeInr).toBe(79);
+      expect(promosRes.body.data.geofenceSurge.geofenceRadiusKm).toBe(1.5);
+
+      // Minimum order rejection: BLINK20 requires ₹1,500 min order
+      const minNotMetRes = await request(app).post('/api/payments/calculate').send({
+        planId: 'single-hub-starter', // ₹999
+        promoCode: 'BLINK20',
+      });
+      expect(minNotMetRes.status).toBe(200);
+      expect(minNotMetRes.body.data.promoApplied).toBe(false);
+      expect(minNotMetRes.body.data.promoStatus).toBe('MIN_ORDER_NOT_MET');
+      expect(minNotMetRes.body.data.promoDiscountInr).toBe(0);
+
+      // Percentage promo + Addon + Heavy Rain Critical Geofence Surge (+₹79)
+      const rainPromoQuote = await request(app).post('/api/payments/calculate').send({
+        planId: 'city-cluster-pro', // ₹2999
+        addons: [{ id: 'extra-hub-slot', quantity: 1 }], // +₹499 => subtotal ₹3498
+        promoCode: 'BLINK20', // 20% of 3498 = ₹700
+        weatherMode: 'HEAVY_RAIN', // +₹79
+      });
+      expect(rainPromoQuote.status).toBe(200);
+      expect(rainPromoQuote.body.data.subtotalInr).toBe(3498);
+      expect(rainPromoQuote.body.data.promoApplied).toBe(true);
+      expect(rainPromoQuote.body.data.promoDiscountInr).toBe(700);
+      expect(rainPromoQuote.body.data.surgeFeeInr).toBe(79);
+      expect(rainPromoQuote.body.data.totalPayableInr).toBe(2877);
+      expect(rainPromoQuote.body.data.amountInPaise).toBe(287700);
+
+      // Flat discount + High Surge (+₹49)
+      const surgeQuote = await request(app).post('/api/payments/calculate').send({
+        planId: 'single-hub-starter', // ₹999
+        promoCode: 'DARKSTORE300', // -₹300
+        surgeMode: 'HIGH_SURGE', // +₹49
+      });
+      expect(surgeQuote.status).toBe(200);
+      expect(surgeQuote.body.data.promoDiscountInr).toBe(300);
+      expect(surgeQuote.body.data.surgeFeeInr).toBe(49);
+      expect(surgeQuote.body.data.totalPayableInr).toBe(748);
+    });
+
+    it('POST /api/payments/create-order enforces authoritative server-side totals even if client passes tampered amount', async () => {
+      let capturedCreateParams: any;
+      vi.spyOn(Razorpay.prototype as any, 'addResources').mockImplementation(function (this: any) {
+        this.orders = {
+          create: vi.fn().mockImplementation(async (params: any) => {
+            capturedCreateParams = params;
+            return {
+              id: 'order_ServerTotal01',
+              entity: 'order',
+              amount: params.amount,
+              currency: params.currency,
+              receipt: params.receipt,
+              status: 'created',
+              notes: params.notes,
+            };
+          }),
+        };
+      });
+
+      const app = createApp();
+      const res = await request(app).post('/api/payments/create-order').send({
+        amount: 1, // Deliberate client tamper attempt!
+        planId: 'city-cluster-pro', // Server price ₹2999
+        promoCode: 'BLINK20', // 20% = ₹600
+        weatherMode: 'HEAVY_RAIN', // 1.5km critical surge = +₹79 => total ₹2478 (247800 paise)
+        receipt: 'blk_srv_sec_01',
+      });
+
+      expect(res.status).toBe(200);
+      expect(capturedCreateParams.amount).toBe(247800);
+      expect(res.body.amount).toBe(247800);
+      expect(res.body.quote.totalPayableInr).toBe(2478);
+
+      // Invalid / unmet promo rejects order creation cleanly with 400
+      const unmetPromoOrder = await request(app).post('/api/payments/create-order').send({
+        planId: 'single-hub-starter',
+        promoCode: 'BLINK20',
+      });
+      expect(unmetPromoOrder.status).toBe(400);
+    });
   });
 });

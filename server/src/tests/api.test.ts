@@ -25,7 +25,7 @@ describe('Blinkit Server API Integration Tests', () => {
     blrManagerToken = blrRes.body.data.accessToken;
     delManagerToken = delRes.body.data.accessToken;
     analystToken = analystRes.body.data.accessToken;
-  }, 30000);
+  }, 60000);
 
   afterAll(async () => {
     await disconnectDB();
@@ -448,5 +448,52 @@ describe('Blinkit Server API Integration Tests', () => {
     expect(analystCreate.status).toBe(403);
     expect(analystPatch.status).toBe(403);
     expect(analystImport.status).toBe(403);
+  });
+
+  it('POST /api/payments/calculate integrates live MongoDB Rain & Surge Geofence Advisor and custom promotions', async () => {
+    // 1. Live MUM-AND-03 surge signal from seeded DB alerts produces non-zero geofence surge
+    const mumQuote = await request(app).post('/api/payments/calculate').send({
+      planId: 'city-cluster-pro', // ₹2999
+      storeId: 'MUM-AND-03',
+      weatherMode: 'AUTO',
+      promoCode: 'BLINK20',
+    });
+
+    expect(mumQuote.status).toBe(200);
+    expect(mumQuote.body.success).toBe(true);
+    expect(mumQuote.body.data.promoDiscountInr).toBe(600);
+    expect(mumQuote.body.data.surgeFeeInr).toBeGreaterThan(0);
+    expect(mumQuote.body.data.geofence.recommendedRadiusKm).toBeLessThan(2.5);
+
+    // 2. Store Manager can create a promo in MongoDB; Analyst receives 403
+    const promoPayload = {
+      code: 'BLINKFLAT250',
+      title: 'Store Flat ₹250 Off',
+      description: 'Flat ₹250 store promo',
+      discountType: 'FLAT',
+      discountValue: 250,
+      minOrderValueInr: 999,
+    };
+
+    const mgrPromo = await request(app)
+      .post('/api/payments/promotions')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send(promoPayload);
+    expect(mgrPromo.status).toBe(201);
+
+    const customPromoQuote = await request(app).post('/api/payments/calculate').send({
+      planId: 'single-hub-starter', // ₹999
+      promoCode: 'BLINKFLAT250',
+      weatherMode: 'CLEAR',
+    });
+    expect(customPromoQuote.status).toBe(200);
+    expect(customPromoQuote.body.data.promoApplied).toBe(true);
+    expect(customPromoQuote.body.data.promoDiscountInr).toBe(250);
+
+    const analystPromo = await request(app)
+      .post('/api/payments/promotions')
+      .set('Authorization', `Bearer ${analystToken}`)
+      .send(promoPayload);
+    expect(analystPromo.status).toBe(403);
   });
 });

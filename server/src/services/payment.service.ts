@@ -3,10 +3,25 @@ import Razorpay from 'razorpay';
 import { env } from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { AppError } from '../middlewares/error.middleware.js';
+import {
+  CartAddonRequestItem,
+  CartQuoteResult,
+  pricingEngineService,
+  SERVER_PLAN_CATALOG,
+} from './pricingEngine.service.js';
+import { SurgeConditionMode, WeatherConditionMode } from './geofenceAdvisor.service.js';
 
 export interface CreatePaymentOrderInput {
-  amount: number; // Amount in INR
+  amount?: number; // Legacy INR amount fallback when no catalog plan/cart is passed
   planId?: string;
+  planQuantity?: number;
+  customAmountInr?: number;
+  addons?: CartAddonRequestItem[];
+  promoCode?: string;
+  storeId?: string;
+  weatherMode?: WeatherConditionMode;
+  surgeMode?: SurgeConditionMode;
+  applyGeofenceSurge?: boolean;
   receipt?: string;
   notes?: Record<string, string | number>;
 }
@@ -100,12 +115,74 @@ export class PaymentService {
   async createOrder(input: CreatePaymentOrderInput) {
     const keyId = this.resolveKeyId();
     const keySecret = this.resolveKeySecret();
-    const amountInPaise = convertInrToPaise(input.amount);
+
+    // Compute cart total authoritatively server-side whenever plan/addons/promo/surge inputs or catalog planId exist
+    const usesCatalogPlan = Boolean(input.planId && SERVER_PLAN_CATALOG[input.planId]);
+    const hasStructuredCheckout =
+      usesCatalogPlan ||
+      input.customAmountInr !== undefined ||
+      (Array.isArray(input.addons) && input.addons.length > 0) ||
+      Boolean(input.promoCode?.trim()) ||
+      input.weatherMode !== undefined ||
+      input.surgeMode !== undefined ||
+      Boolean(input.storeId);
+
+    let quote: CartQuoteResult | null = null;
+    let amountInPaise: number;
+
+    if (hasStructuredCheckout) {
+      quote = await pricingEngineService.calculateCartQuote({
+        planId: input.planId,
+        planQuantity: input.planQuantity,
+        customAmountInr:
+          input.customAmountInr ?? (!usesCatalogPlan ? input.amount : undefined),
+        addons: input.addons,
+        promoCode: input.promoCode,
+        storeId: input.storeId,
+        weatherMode: input.weatherMode,
+        surgeMode: input.surgeMode,
+        applyGeofenceSurge: input.applyGeofenceSurge,
+      });
+
+      if (
+        input.promoCode?.trim() &&
+        (quote.promoStatus === 'INVALID' || quote.promoStatus === 'MIN_ORDER_NOT_MET')
+      ) {
+        throw new AppError(quote.promoMessage, 400);
+      }
+
+      amountInPaise = quote.amountInPaise;
+    } else {
+      if (input.amount === undefined) {
+        throw new AppError('Payment amount or planId is required.', 400);
+      }
+      amountInPaise = convertInrToPaise(input.amount);
+    }
+
+    const includePricingNotes =
+      quote !== null &&
+      (quote.promoDiscountInr > 0 ||
+        quote.surgeFeeInr > 0 ||
+        (Array.isArray(input.addons) && input.addons.length > 0) ||
+        input.customAmountInr !== undefined ||
+        input.weatherMode !== undefined ||
+        input.surgeMode !== undefined ||
+        Boolean(input.storeId));
 
     const receipt = (input.receipt?.trim() || `blk_${Date.now()}`).slice(0, 40);
     const notes: Record<string, string | number> = {
       ...(input.notes || {}),
       ...(input.planId ? { planId: input.planId } : {}),
+      ...(includePricingNotes && quote
+        ? {
+            subtotalInr: quote.subtotalInr,
+            discountInr: quote.promoDiscountInr,
+            surgeFeeInr: quote.surgeFeeInr,
+            geofenceRadiusKm: quote.geofence.recommendedRadiusKm,
+            computedTotalInr: quote.totalPayableInr,
+            ...(quote.promoApplied && quote.promoCode ? { promoCode: quote.promoCode } : {}),
+          }
+        : {}),
     };
 
     try {
@@ -122,13 +199,21 @@ export class PaymentService {
       }
 
       logger.info(
-        { orderId: order.id, amountInPaise, currency: order.currency, planId: input.planId },
+        {
+          orderId: order.id,
+          amountInPaise,
+          currency: order.currency,
+          planId: input.planId,
+          promoCode: quote?.promoCode,
+          surgeFeeInr: quote?.surgeFeeInr ?? 0,
+        },
         'Razorpay order created'
       );
 
       return {
         ...order,
         order_id: order.id,
+        quote,
       };
     } catch (err: any) {
       if (err instanceof AppError) {

@@ -13,8 +13,16 @@ import {
 } from '../../hooks/useRazorpayPayment.js';
 
 export interface PayButtonProps {
-  amount: number; // Amount in INR
+  amount?: number; // Amount in INR (optional when server computes from planId / addons)
+  customAmountInr?: number;
   planId?: string;
+  planQuantity?: number;
+  addons?: { id: string; quantity: number }[];
+  promoCode?: string;
+  storeId?: string;
+  weatherMode?: 'AUTO' | 'CLEAR' | 'HEAVY_RAIN';
+  surgeMode?: 'AUTO' | 'NORMAL' | 'HIGH_SURGE';
+  applyGeofenceSurge?: boolean;
   receipt?: string;
   notes?: Record<string, string | number>;
   label?: string;
@@ -42,7 +50,15 @@ const VARIANT_CLASSES: Record<NonNullable<PayButtonProps['variant']>, string> = 
 
 export const PayButton: React.FC<PayButtonProps> = ({
   amount,
+  customAmountInr,
   planId,
+  planQuantity,
+  addons,
+  promoCode,
+  storeId,
+  weatherMode,
+  surgeMode,
+  applyGeofenceSurge,
   receipt,
   notes,
   label,
@@ -61,7 +77,15 @@ export const PayButton: React.FC<PayButtonProps> = ({
   const handleClick = () => {
     void initiatePayment({
       amount,
+      customAmountInr,
       planId,
+      planQuantity,
+      addons,
+      promoCode,
+      storeId,
+      weatherMode,
+      surgeMode,
+      applyGeofenceSurge,
       receipt,
       notes,
       description,
@@ -76,7 +100,7 @@ export const PayButton: React.FC<PayButtonProps> = ({
     if (status === 'creating_order') return 'Creating Order...';
     if (status === 'checkout_open') return 'Complete in Razorpay...';
     if (status === 'verifying') return 'Verifying Signature...';
-    return label || `Pay ₹${amount.toLocaleString('en-IN')}`;
+    return label || `Pay ₹${Number(amount ?? customAmountInr ?? 0).toLocaleString('en-IN')}`;
   })();
 
   return (
