@@ -339,4 +339,114 @@ describe('Blinkit Server API Integration Tests', () => {
       .send({ sku: firstSku.sku, storeId: 'BLR-KOR-01' });
     expect(analystPo.status).toBe(403);
   });
+
+  it('supports Products Catalog listing, creation, editing, CSV import, template download, and RBAC enforcement', async () => {
+    // 1. Paginated catalog listing with summary and facets
+    const listRes = await request(app)
+      .get('/api/v1/products?limit=10&sortBy=sku&sortDir=asc')
+      .set('Authorization', `Bearer ${blrManagerToken}`);
+
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.success).toBe(true);
+    expect(listRes.body.data.products.length).toBeLessThanOrEqual(10);
+    expect(listRes.body.data.total).toBeGreaterThanOrEqual(300);
+    expect(listRes.body.data.facets.categories.length).toBeGreaterThan(0);
+    expect(listRes.body.data.facets.aisles.length).toBeGreaterThan(0);
+    expect(listRes.body.data.summary.totalSkus).toBeGreaterThanOrEqual(300);
+
+    // 2. Manager creates a new SKU with INR base price, aisle, stock, and substitute
+    const newSkuPayload = {
+      sku: 'SKU-TEST-9901',
+      name: 'Organic Cow Ghee 500ml Jar',
+      category: 'Dairy & Breakfast',
+      aisle: 'Aisle 1',
+      rack: 'R-09',
+      unitPrice: 345,
+      stock: 42,
+      reorderLevel: 15,
+      substitutionSku: 'SKU-1001',
+      isPopular: true,
+    };
+
+    const createRes = await request(app)
+      .post('/api/v1/products')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send(newSkuPayload);
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.data.sku).toBe('SKU-TEST-9901');
+    expect(createRes.body.data.unitPrice).toBe(345);
+
+    // Duplicate SKU returns 409
+    const dupRes = await request(app)
+      .post('/api/v1/products')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send(newSkuPayload);
+    expect(dupRes.status).toBe(409);
+
+    // 3. Manager edits base price, stock count, aisle, and substitute
+    const patchRes = await request(app)
+      .patch('/api/v1/products/SKU-TEST-9901')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({
+        unitPrice: 360,
+        stock: 9,
+        aisle: 'Aisle 4',
+        substitutionSku: 'SKU-1002',
+      });
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.data.unitPrice).toBe(360);
+    expect(patchRes.body.data.stock).toBe(9);
+    expect(patchRes.body.data.aisle).toBe('Aisle 4');
+    expect(patchRes.body.data.substitutionSku).toBe('SKU-1002');
+
+    // Self-substitute returns 400
+    const selfSubRes = await request(app)
+      .patch('/api/v1/products/SKU-TEST-9901')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ substitutionSku: 'SKU-TEST-9901' });
+    expect(selfSubRes.status).toBe(400);
+
+    // 4. Bulk CSV import (upserts new & existing SKUs, handles quoted names)
+    const csvPayload = [
+      'sku,name,category,aisle,rack,unitPrice,stock,reorderLevel,substitutionSku,isPopular',
+      'SKU-CSV-9910,"Tata Tea Gold, 500g Pouch",Beverages & Soft Drinks,Aisle 4,R-07,295,55,20,SKU-1001,true',
+      'SKU-TEST-9901,Organic Cow Ghee 500ml Jar,Dairy & Breakfast,Aisle 1,R-09,355,60,15,SKU-1001,true',
+    ].join('\n');
+
+    const importRes = await request(app)
+      .post('/api/v1/products/import')
+      .set('Authorization', `Bearer ${blrManagerToken}`)
+      .send({ csvString: csvPayload });
+
+    expect(importRes.status).toBe(200);
+    expect(importRes.body.data.importedCount).toBe(2);
+    expect(importRes.body.data.createdCount).toBe(1);
+    expect(importRes.body.data.updatedCount).toBe(1);
+
+    // 5. Template download returns CSV
+    const tplRes = await request(app)
+      .get('/api/v1/products/template')
+      .set('Authorization', `Bearer ${analystToken}`);
+    expect(tplRes.status).toBe(200);
+    expect(tplRes.text).toContain('sku,name,category,aisle,rack,unitPrice,stock,reorderLevel,substitutionSku');
+
+    // 6. Analyst cannot create, edit, or CSV import (403 Forbidden)
+    const [analystCreate, analystPatch, analystImport] = await Promise.all([
+      request(app)
+        .post('/api/v1/products')
+        .set('Authorization', `Bearer ${analystToken}`)
+        .send({ ...newSkuPayload, sku: 'SKU-ANL-1' }),
+      request(app)
+        .patch('/api/v1/products/SKU-TEST-9901')
+        .set('Authorization', `Bearer ${analystToken}`)
+        .send({ stock: 1 }),
+      request(app)
+        .post('/api/v1/products/import')
+        .set('Authorization', `Bearer ${analystToken}`)
+        .send({ csvString: csvPayload }),
+    ]);
+    expect(analystCreate.status).toBe(403);
+    expect(analystPatch.status).toBe(403);
+    expect(analystImport.status).toBe(403);
+  });
 });

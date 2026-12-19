@@ -11,6 +11,7 @@ import {
   MOCK_LEADERBOARD,
   MOCK_PICKERS,
   MOCK_INVENTORY_ITEMS,
+  MOCK_CATALOG_PRODUCTS,
   MOCK_INSIGHTS,
   MOCK_ALERTS,
   generateMockOrders,
@@ -20,6 +21,27 @@ import {
   buildMockStageFunnelForScope,
   buildMockHourlyForScope,
 } from './mockData';
+import { parseCatalogCsvPreview, SAMPLE_CATALOG_CSV } from '../utils/catalogCsv.js';
+import { CatalogProduct } from '../types/index.js';
+
+const MOCK_CATALOG_STORAGE_KEY = 'blinkit_catalog_products_v1';
+
+const loadMockCatalog = (): CatalogProduct[] => {
+  try {
+    const raw = localStorage.getItem(MOCK_CATALOG_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {}
+  return MOCK_CATALOG_PRODUCTS.map((p) => ({ ...p }));
+};
+
+const saveMockCatalog = (products: CatalogProduct[]): void => {
+  try {
+    localStorage.setItem(MOCK_CATALOG_STORAGE_KEY, JSON.stringify(products));
+  } catch {}
+};
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -283,14 +305,112 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     return { success: true, data: MOCK_PICKERS };
   }
 
-  // Products / Inventory Risk
+  // Products: CSV Template
+  if (url.includes('/products/template')) {
+    return SAMPLE_CATALOG_CSV;
+  }
+
+  // Products / Inventory Risk (dynamically tracks mock catalog edits!)
   if (url.includes('/products/inventory-risk')) {
+    const catalog = loadMockCatalog();
+    const nameBySku = new Map(catalog.map((p) => [p.sku, p.name]));
+    const lowStock = catalog
+      .filter((p) => p.stock <= p.reorderLevel)
+      .map((p) => {
+        const preset = MOCK_INVENTORY_ITEMS.find((m) => m.sku === p.sku);
+        const categoryBoost = /dairy|vegetable|instant|snack/i.test(p.category) ? 1.4 : 0.9;
+        const burnRatePerHour =
+          preset?.burnRatePerHour ??
+          Number(((p.isPopular ? 4.2 : 2.1) * categoryBoost + Math.max(0.4, (p.reorderLevel - p.stock) * 0.14)).toFixed(1));
+        const estimatedHoursToStockout = Number(Math.max(0.25, p.stock / Math.max(0.5, burnRatePerHour)).toFixed(2));
+        const estimatedMinutesToStockout = Math.max(15, Math.round(estimatedHoursToStockout * 60));
+        const riskLevel =
+          estimatedHoursToStockout <= 2.5 ? 'CRITICAL' : estimatedHoursToStockout <= 6 ? 'HIGH' : 'MEDIUM';
+
+        return {
+          sku: p.sku,
+          name: p.name,
+          category: p.category,
+          aisle: p.aisle,
+          rack: p.rack,
+          currentStock: p.stock,
+          reorderLevel: p.reorderLevel,
+          unitPrice: p.unitPrice,
+          burnRatePerHour,
+          estimatedHoursToStockout,
+          estimatedMinutesToStockout,
+          dailyVelocity: Math.round(burnRatePerHour * 18),
+          daysOfCover: Number((estimatedHoursToStockout / 18).toFixed(2)),
+          riskLevel,
+          suggestedReorderQty: Math.max(40, p.reorderLevel * 3 - p.stock),
+          substitutionSku: p.substitutionSku || 'N/A',
+          substituteName: p.substitutionSku ? nameBySku.get(p.substitutionSku) : undefined,
+          isPopular: p.isPopular,
+          restockRequested: Boolean(p.restockRequested),
+          restockPoNumber: p.restockPoNumber,
+        };
+      })
+      .sort((a, b) => a.estimatedHoursToStockout - b.estimatedHoursToStockout);
+
     return {
       success: true,
       data: {
-        totalLowStockItems: MOCK_INVENTORY_ITEMS.length,
-        criticalStockoutRiskCount: MOCK_INVENTORY_ITEMS.filter((i) => i.riskLevel === 'CRITICAL').length,
-        items: MOCK_INVENTORY_ITEMS,
+        totalLowStockItems: lowStock.length,
+        criticalStockoutRiskCount: lowStock.filter((i) => i.riskLevel === 'CRITICAL').length,
+        items: lowStock,
+      },
+    };
+  }
+
+  // Products: Bulk CSV Import
+  if (url.includes('/products/import') && method === 'post') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        __httpStatus: 403,
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    const parsedBody = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    const csvStr = typeof parsedBody?.csvString === 'string' ? parsedBody.csvString : '';
+    const preview = csvStr ? parseCatalogCsvPreview(csvStr) : { validRows: parsedBody?.products || [], errors: [] };
+
+    if (!preview.validRows || preview.validRows.length === 0) {
+      return {
+        __httpStatus: 400,
+        success: false,
+        message: preview.errors[0]?.message || 'No valid product rows found in CSV.',
+      };
+    }
+
+    const catalog = loadMockCatalog();
+    const bySku = new Map(catalog.map((p) => [p.sku, p]));
+    let createdCount = 0;
+    let updatedCount = 0;
+
+    for (const row of preview.validRows) {
+      if (bySku.has(row.sku)) {
+        updatedCount++;
+        bySku.set(row.sku, { ...bySku.get(row.sku)!, ...row });
+      } else {
+        createdCount++;
+        bySku.set(row.sku, row);
+      }
+    }
+
+    saveMockCatalog(Array.from(bySku.values()));
+    return {
+      success: true,
+      message: `Processed ${preview.validRows.length} SKUs (${createdCount} added, ${updatedCount} updated).`,
+      data: {
+        importedCount: preview.validRows.length,
+        createdCount,
+        updatedCount,
+        failedCount: preview.errors.length,
+        errors: preview.errors.map((e) => ({ row: e.row, error: e.message })),
       },
     };
   }
@@ -301,6 +421,7 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
     const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
     if (currentUser?.role === 'ANALYST') {
       return {
+        __httpStatus: 403,
         success: false,
         message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
       };
@@ -316,11 +437,14 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
       if (parsed?.requestedQty) requestedQty = Number(parsed.requestedQty);
     } catch {}
 
-    const matched = MOCK_INVENTORY_ITEMS.find((item) => item.sku === sku);
+    const catalog = loadMockCatalog();
+    const matched = catalog.find((item) => item.sku === sku);
     const poNumber = `PO-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    const resolvedQty = requestedQty ?? matched?.suggestedReorderQty ?? 60;
+    const resolvedQty = requestedQty ?? (matched ? Math.max(40, matched.reorderLevel * 3 - matched.stock) : 60);
     if (matched) {
       matched.restockRequested = true;
+      matched.restockPoNumber = poNumber;
+      saveMockCatalog(catalog);
     }
 
     return {
@@ -335,6 +459,175 @@ export const getMockResponse = (config: InternalAxiosRequestConfig | any): any =
         requestedBy: currentUser?.name || 'Ops Manager',
         requestedAt: new Date().toISOString(),
         message: `Purchase Order ${poNumber} raised for ${matched?.name || sku} (+${resolvedQty} units).`,
+      },
+    };
+  }
+
+  // Products: Update Existing SKU (PATCH /products/:sku)
+  if (/\/products\/[^/?]+/.test(url) && method === 'patch') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        __httpStatus: 403,
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    const skuParam = decodeURIComponent(url.split('/products/')[1].split('?')[0]).toUpperCase();
+    const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    const catalog = loadMockCatalog();
+    const idx = catalog.findIndex((p) => p.sku === skuParam);
+    if (idx === -1) {
+      return { __httpStatus: 404, success: false, message: `SKU ${skuParam} not found` };
+    }
+    if (body?.substitutionSku && String(body.substitutionSku).trim().toUpperCase() === skuParam) {
+      return {
+        __httpStatus: 400,
+        success: false,
+        message: 'Substitute SKU cannot reference the same SKU',
+      };
+    }
+
+    const current = catalog[idx];
+    const updated: CatalogProduct = {
+      ...current,
+      ...(body.name !== undefined && { name: String(body.name).trim() }),
+      ...(body.category !== undefined && { category: String(body.category).trim() }),
+      ...(body.aisle !== undefined && { aisle: String(body.aisle).trim() }),
+      ...(body.rack !== undefined && { rack: String(body.rack).trim().toUpperCase() }),
+      ...(body.unitPrice !== undefined && { unitPrice: Number(body.unitPrice) }),
+      ...(body.stock !== undefined && { stock: Math.max(0, Math.round(Number(body.stock))) }),
+      ...(body.reorderLevel !== undefined && { reorderLevel: Math.max(1, Math.round(Number(body.reorderLevel))) }),
+      ...(body.isPopular !== undefined && { isPopular: Boolean(body.isPopular) }),
+      ...(body.substitutionSku !== undefined && {
+        substitutionSku: body.substitutionSku ? String(body.substitutionSku).trim().toUpperCase() : '',
+      }),
+    };
+    if (updated.stock > updated.reorderLevel) {
+      updated.restockRequested = false;
+    }
+
+    catalog[idx] = updated;
+    saveMockCatalog(catalog);
+    return {
+      success: true,
+      message: `SKU ${skuParam} updated successfully.`,
+      data: updated,
+    };
+  }
+
+  // Products: Create New SKU (POST /products)
+  if (url.startsWith('/products') && method === 'post') {
+    const saved = localStorage.getItem('blinkit_user');
+    const currentUser = saved ? JSON.parse(saved) : MOCK_USERS['admin@blinkit.com'];
+    if (currentUser?.role === 'ANALYST') {
+      return {
+        __httpStatus: 403,
+        success: false,
+        message: 'Forbidden: requires one of [ADMIN, MANAGER] role',
+      };
+    }
+
+    const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+    const sku = String(body?.sku || '').trim().toUpperCase();
+    const catalog = loadMockCatalog();
+    if (catalog.some((p) => p.sku === sku)) {
+      return { __httpStatus: 409, success: false, message: `SKU ${sku} already exists in catalog` };
+    }
+
+    const created: CatalogProduct = {
+      sku,
+      name: String(body.name).trim(),
+      category: String(body.category).trim(),
+      aisle: String(body.aisle).trim(),
+      rack: String(body.rack).trim().toUpperCase(),
+      unitPrice: Number(body.unitPrice),
+      stock: Math.max(0, Math.round(Number(body.stock))),
+      reorderLevel: Math.max(1, Math.round(Number(body.reorderLevel ?? 20))),
+      avgPickSeconds: Number(body.avgPickSeconds ?? 24),
+      weightGrams: Number(body.weightGrams ?? 500),
+      isPopular: Boolean(body.isPopular),
+      substitutionSku: body.substitutionSku ? String(body.substitutionSku).trim().toUpperCase() : '',
+    };
+    catalog.unshift(created);
+    saveMockCatalog(catalog);
+    return { success: true, message: `SKU ${sku} created in catalog.`, data: created };
+  }
+
+  // Products: Catalog List (GET /products)
+  if (url.startsWith('/products') && method === 'get') {
+    const catalog = loadMockCatalog();
+    const nameBySku = new Map(catalog.map((p) => [p.sku, p.name]));
+    const queryStr = url.includes('?') ? url.split('?')[1] : '';
+    const params = new URLSearchParams(queryStr);
+
+    const search = (params.get('search') || '').trim().toLowerCase();
+    const category = params.get('category') || 'ALL';
+    const aisle = params.get('aisle') || 'ALL';
+    const stockFilter = params.get('stockFilter') || 'ALL';
+    const sortBy = params.get('sortBy') || '';
+    const sortDir = params.get('sortDir') === 'desc' ? -1 : 1;
+    const page = Math.max(1, parseInt(params.get('page') || '1', 10));
+    const limit = Math.max(1, parseInt(params.get('limit') || '25', 10));
+
+    let filtered = catalog.filter((p) => {
+      if (category !== 'ALL' && p.category !== category) return false;
+      if (aisle !== 'ALL' && p.aisle !== aisle) return false;
+      if (stockFilter === 'LOW_STOCK' && p.stock > p.reorderLevel) return false;
+      if (stockFilter === 'OUT_OF_STOCK' && p.stock > 0) return false;
+      if (stockFilter === 'HEALTHY' && p.stock <= p.reorderLevel) return false;
+      if (search) {
+        const matches =
+          p.sku.toLowerCase().includes(search) ||
+          p.name.toLowerCase().includes(search) ||
+          (p.substitutionSku || '').toLowerCase().includes(search);
+        if (!matches) return false;
+      }
+      return true;
+    });
+
+    if (sortBy) {
+      filtered = [...filtered].sort((a: any, b: any) => {
+        if (typeof a[sortBy] === 'number' && typeof b[sortBy] === 'number') {
+          return (a[sortBy] - b[sortBy]) * sortDir;
+        }
+        return String(a[sortBy] || '').localeCompare(String(b[sortBy] || ''), undefined, { numeric: true }) * sortDir;
+      });
+    }
+
+    const total = filtered.length;
+    const startIdx = (page - 1) * limit;
+    const sliced = filtered.slice(startIdx, startIdx + limit).map((p) => ({
+      ...p,
+      substituteName: p.substitutionSku ? nameBySku.get(p.substitutionSku) : undefined,
+      isLowStock: p.stock <= p.reorderLevel,
+    }));
+
+    const categories = Array.from(new Set(catalog.map((p) => p.category))).sort();
+    const aisles = Array.from(new Set(catalog.map((p) => p.aisle))).sort((a, b) =>
+      a.localeCompare(b, undefined, { numeric: true })
+    );
+
+    return {
+      success: true,
+      data: {
+        products: sliced,
+        total,
+        page,
+        limit,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        facets: { categories, aisles },
+        summary: {
+          totalSkus: catalog.length,
+          lowStockCount: catalog.filter((p) => p.stock <= p.reorderLevel).length,
+          outOfStockCount: catalog.filter((p) => p.stock <= 0).length,
+          avgUnitPrice: Math.round(
+            catalog.reduce((sum, p) => sum + (p.unitPrice || 0), 0) / Math.max(1, catalog.length)
+          ),
+          mappedSubstitutesCount: catalog.filter((p) => Boolean(p.substitutionSku)).length,
+        },
       },
     };
   }
@@ -484,6 +777,15 @@ api.interceptors.request.use((config) => {
       // 80ms simulated latency for realistic feeling UI transitions
       await new Promise((resolve) => setTimeout(resolve, 80));
       const mockResult = getMockResponse(config);
+      const httpStatus = mockResult?.__httpStatus;
+      if (httpStatus && httpStatus >= 400) {
+        const cleanPayload = { ...mockResult };
+        delete cleanPayload.__httpStatus;
+        return Promise.reject({
+          response: { status: httpStatus, data: cleanPayload },
+          config,
+        });
+      }
       return {
         data: mockResult,
         status: 200,

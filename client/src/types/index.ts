@@ -270,3 +270,55 @@ export interface LastMileHandoverData {
   }[];
   handoverQueue: HandoverOrderRow[];
 }
+
+export interface CatalogProduct {
+  _id?: string;
+  sku: string;
+  name: string;
+  category: string;
+  aisle: string;
+  rack: string;
+  unitPrice: number; // Base price in INR (₹)
+  stock: number;
+  reorderLevel: number;
+  avgPickSeconds: number;
+  weightGrams: number;
+  isPopular: boolean;
+  substitutionSku?: string;
+  substituteName?: string;
+  isLowStock?: boolean;
+  restockRequested?: boolean;
+  restockPoNumber?: string;
+  updatedAt?: string;
+}
+
+export interface CatalogFacets {
+  categories: string[];
+  aisles: string[];
+}
+
+export interface CatalogSummary {
+  totalSkus: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  avgUnitPrice: number;
+  mappedSubstitutesCount: number;
+}
+
+export interface CatalogListResponse {
+  products: CatalogProduct[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  facets: CatalogFacets;
+  summary: CatalogSummary;
+}
+
+export interface CatalogImportResult {
+  importedCount: number;
+  createdCount: number;
+  updatedCount: number;
+  failedCount: number;
+  errors: { row: number; sku?: string; error: string }[];
+}

@@ -15,6 +15,7 @@ export interface RawInventoryRiskItem {
   riskLevel?: string;
   suggestedReorderQty: number;
   substitutionSku?: string;
+  substituteName?: string;
   isPopular?: boolean;
   restockRequested?: boolean;
   restockPoNumber?: string;

@@ -428,6 +428,33 @@ export const MOCK_INVENTORY_ITEMS = [
   },
 ];
 
+export const MOCK_CATALOG_PRODUCTS = [
+  { sku: 'SKU-1001', name: 'Amul Taaza Toned Fresh Milk 500ml', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-02', unitPrice: 28, stock: 9, reorderLevel: 25, avgPickSeconds: 16, weightGrams: 510, isPopular: true, substitutionSku: 'SKU-1002' },
+  { sku: 'SKU-1002', name: 'Amul Gold Full Cream Milk 500ml', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-01', unitPrice: 34, stock: 7, reorderLevel: 30, avgPickSeconds: 16, weightGrams: 515, isPopular: true, substitutionSku: 'SKU-1001' },
+  { sku: 'SKU-1003', name: 'Amul Pasteurised Salted Butter 100g', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-03', unitPrice: 58, stock: 68, reorderLevel: 20, avgPickSeconds: 18, weightGrams: 100, isPopular: true, substitutionSku: 'SKU-1004' },
+  { sku: 'SKU-1004', name: 'Mother Dairy Classic Dahi Curd 400g', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-04', unitPrice: 35, stock: 52, reorderLevel: 18, avgPickSeconds: 19, weightGrams: 400, isPopular: false, substitutionSku: 'SKU-1003' },
+  { sku: 'SKU-1005', name: 'Modern 100% Whole Wheat Brown Bread 400g', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-06', unitPrice: 50, stock: 39, reorderLevel: 18, avgPickSeconds: 17, weightGrams: 400, isPopular: true, substitutionSku: 'SKU-1029' },
+  { sku: 'SKU-1006', name: 'Farm Fresh Classic White Eggs 6 Pcs', category: 'Dairy & Breakfast', aisle: 'Aisle 1', rack: 'R-08', unitPrice: 54, stock: 46, reorderLevel: 20, avgPickSeconds: 21, weightGrams: 350, isPopular: true, substitutionSku: '' },
+  { sku: 'SKU-1009', name: 'Hybrid Tomato 1kg', category: 'Fruits & Vegetables', aisle: 'Aisle 2', rack: 'R-04', unitPrice: 42, stock: 12, reorderLevel: 30, avgPickSeconds: 31, weightGrams: 1000, isPopular: true, substitutionSku: 'SKU-1011' },
+  { sku: 'SKU-1010', name: 'Red Onion Fresh 1kg', category: 'Fruits & Vegetables', aisle: 'Aisle 2', rack: 'R-02', unitPrice: 65, stock: 74, reorderLevel: 25, avgPickSeconds: 29, weightGrams: 1000, isPopular: true, substitutionSku: 'SKU-1011' },
+  { sku: 'SKU-1011', name: 'Desi Tomato Farm Pack 500g', category: 'Fruits & Vegetables', aisle: 'Aisle 2', rack: 'R-03', unitPrice: 24, stock: 44, reorderLevel: 20, avgPickSeconds: 28, weightGrams: 500, isPopular: false, substitutionSku: 'SKU-1009' },
+  { sku: 'SKU-1012', name: 'Fresh Coriander Bunch 100g', category: 'Fruits & Vegetables', aisle: 'Aisle 2', rack: 'R-05', unitPrice: 15, stock: 6, reorderLevel: 25, avgPickSeconds: 30, weightGrams: 100, isPopular: true, substitutionSku: 'SKU-1016' },
+  { sku: 'SKU-1016', name: 'Palak Spinach Cleaned 250g', category: 'Fruits & Vegetables', aisle: 'Aisle 2', rack: 'R-07', unitPrice: 25, stock: 34, reorderLevel: 15, avgPickSeconds: 32, weightGrams: 250, isPopular: false, substitutionSku: 'SKU-1012' },
+  { sku: 'SKU-1017', name: "Lay's India's Magic Masala Chips 50g", category: 'Snacks & Munchies', aisle: 'Aisle 3', rack: 'R-01', unitPrice: 20, stock: 15, reorderLevel: 20, avgPickSeconds: 19, weightGrams: 50, isPopular: false, substitutionSku: 'SKU-1018' },
+  { sku: 'SKU-1018', name: 'Kurkure Masala Munch Crisps 85g', category: 'Snacks & Munchies', aisle: 'Aisle 3', rack: 'R-02', unitPrice: 20, stock: 88, reorderLevel: 20, avgPickSeconds: 18, weightGrams: 85, isPopular: true, substitutionSku: 'SKU-1017' },
+  { sku: 'SKU-1019', name: 'Haldiram Nagpur Aloo Bhujia 200g', category: 'Snacks & Munchies', aisle: 'Aisle 3', rack: 'R-04', unitPrice: 62, stock: 57, reorderLevel: 18, avgPickSeconds: 20, weightGrams: 200, isPopular: true, substitutionSku: 'SKU-1018' },
+  { sku: 'SKU-1020', name: 'Coca-Cola Zero Sugar Can 300ml', category: 'Beverages & Soft Drinks', aisle: 'Aisle 4', rack: 'R-01', unitPrice: 40, stock: 94, reorderLevel: 24, avgPickSeconds: 25, weightGrams: 320, isPopular: true, substitutionSku: 'SKU-1021' },
+  { sku: 'SKU-1021', name: 'Thums Up Charged 250ml Bottle', category: 'Beverages & Soft Drinks', aisle: 'Aisle 4', rack: 'R-02', unitPrice: 20, stock: 112, reorderLevel: 25, avgPickSeconds: 24, weightGrams: 260, isPopular: true, substitutionSku: 'SKU-1020' },
+  { sku: 'SKU-1022', name: 'Red Bull Energy Drink Can 250ml', category: 'Beverages & Soft Drinks', aisle: 'Aisle 4', rack: 'R-05', unitPrice: 125, stock: 41, reorderLevel: 15, avgPickSeconds: 26, weightGrams: 270, isPopular: false, substitutionSku: '' },
+  { sku: 'SKU-1025', name: 'Maggi 2-Minute Masala Noodles 70g', category: 'Instant Food & Noodles', aisle: 'Aisle 5', rack: 'R-03', unitPrice: 14, stock: 11, reorderLevel: 25, avgPickSeconds: 21, weightGrams: 70, isPopular: true, substitutionSku: 'SKU-1026' },
+  { sku: 'SKU-1026', name: 'Yippee Magic Masala Noodles 240g Pack of 4', category: 'Instant Food & Noodles', aisle: 'Aisle 5', rack: 'R-04', unitPrice: 55, stock: 49, reorderLevel: 18, avgPickSeconds: 22, weightGrams: 240, isPopular: false, substitutionSku: 'SKU-1025' },
+  { sku: 'SKU-1027', name: 'Kissan Fresh Tomato Ketchup 950g', category: 'Instant Food & Noodles', aisle: 'Aisle 5', rack: 'R-06', unitPrice: 135, stock: 31, reorderLevel: 15, avgPickSeconds: 24, weightGrams: 980, isPopular: false, substitutionSku: '' },
+  { sku: 'SKU-1029', name: 'Britannia Good Day Butter Cookies 100g', category: 'Bakery & Biscuits', aisle: 'Aisle 6', rack: 'R-01', unitPrice: 30, stock: 63, reorderLevel: 20, avgPickSeconds: 18, weightGrams: 100, isPopular: true, substitutionSku: 'SKU-1030' },
+  { sku: 'SKU-1030', name: 'Parle-G Gold Glucose Biscuits 1kg', category: 'Bakery & Biscuits', aisle: 'Aisle 6', rack: 'R-03', unitPrice: 110, stock: 36, reorderLevel: 15, avgPickSeconds: 20, weightGrams: 1000, isPopular: false, substitutionSku: 'SKU-1029' },
+  { sku: 'SKU-1032', name: 'Dettol Original Germ Protection Soap 75g', category: 'Personal Care & Hygiene', aisle: 'Aisle 7', rack: 'R-02', unitPrice: 42, stock: 54, reorderLevel: 18, avgPickSeconds: 27, weightGrams: 75, isPopular: false, substitutionSku: '' },
+  { sku: 'SKU-1034', name: 'Ariel Matic Front Load Detergent 1kg', category: 'Household & Cleaning', aisle: 'Aisle 8', rack: 'R-04', unitPrice: 285, stock: 29, reorderLevel: 12, avgPickSeconds: 34, weightGrams: 1000, isPopular: false, substitutionSku: '' },
+];
+
 export const MOCK_INSIGHTS: SmartInsight[] = [
   {
     id: 'INS-01',

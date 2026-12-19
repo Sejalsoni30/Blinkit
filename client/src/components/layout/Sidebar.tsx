@@ -16,6 +16,7 @@ import {
   Trophy,
   CreditCard,
   Bike,
+  Package,
   X,
 } from 'lucide-react';
 
@@ -38,6 +39,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ mobileOpen = false, onCloseMob
     { name: 'Demand & Staffing', path: '/staffing', icon: Clock },
     { name: 'Last-Mile Handover', path: '/handover', icon: Bike },
     { name: 'Inventory & Stockouts', path: '/inventory', icon: Boxes },
+    { name: 'Catalog & SKUs', path: '/catalog', icon: Package },
     { name: 'Delay AI & What-If', path: '/predict', icon: Zap },
     { name: 'Smart Insights', path: '/insights', icon: Lightbulb },
     { name: 'Live Alerts Center', path: '/alerts', icon: Bell },
