@@ -54,7 +54,7 @@ export const LoginPage: React.FC = () => {
         </span>
       </div>
 
-      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-gray-200 p-8 space-y-6">
+      <div className="max-w-md w-full bg-white rounded-3xl shadow-xl border border-gray-200 p-5 sm:p-8 space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-yellow-400 flex items-center justify-center font-black text-2xl text-gray-950 mx-auto shadow-inner relative">

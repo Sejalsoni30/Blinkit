@@ -211,8 +211,8 @@ export const WeeklyDigestModal: React.FC<WeeklyDigestModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl max-w-4xl w-full p-6 md:p-8 shadow-2xl border border-gray-100 space-y-6 my-8 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="bg-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 md:p-8 shadow-2xl border border-gray-100 space-y-6 my-4 sm:my-8 max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-gray-100">
           <div className="space-y-1">
@@ -241,7 +241,7 @@ export const WeeklyDigestModal: React.FC<WeeklyDigestModalProps> = ({
         </div>
 
         {/* Top KPI Cards Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
             <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">10-Min SLA Rate</div>
             <div className="text-2xl font-black text-emerald-950 mt-1">{digestMetrics.slaCompliance}%</div>
@@ -289,7 +289,7 @@ export const WeeklyDigestModal: React.FC<WeeklyDigestModalProps> = ({
             <span className="text-[11px] text-gray-400">Target budget: 600s</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5">
             {stageBreakdown.map((item, idx) => (
               <div
                 key={idx}
@@ -427,17 +427,17 @@ export const WeeklyDigestModal: React.FC<WeeklyDigestModalProps> = ({
         </div>
 
         {/* Modal Action Buttons */}
-        <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-gray-100">
           <button
             onClick={onClose}
-            className="px-4 py-2 border border-gray-200 text-xs font-semibold rounded-xl text-gray-600 hover:bg-gray-50 transition-colors"
+            className="w-full sm:w-auto px-4 py-2 border border-gray-200 text-xs font-semibold rounded-xl text-gray-600 hover:bg-gray-50 transition-colors"
           >
             Close Digest
           </button>
 
           <button
             onClick={handleExportPdf}
-            className="px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2"
+            className="w-full sm:w-auto justify-center px-5 py-2.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-black text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span>Download Multi-Page PDF Digest</span>

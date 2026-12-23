@@ -104,7 +104,7 @@ export const DashboardPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">
               Executive Fulfillment Dashboard
             </h1>
@@ -117,7 +117,7 @@ export const DashboardPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setIsDigestOpen(true)}
             className="px-3.5 py-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs rounded-lg shadow-xs transition-colors flex items-center gap-1.5"

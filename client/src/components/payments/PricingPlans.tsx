@@ -443,7 +443,7 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({
         {/* Interactive Server-Computed Cart, Promotions Engine & Geofence Surge Checkout */}
         <div
           ref={cartPanelRef}
-          className="mt-8 bg-white border border-gray-200 rounded-3xl p-6 shadow-xs space-y-6"
+          className="mt-8 bg-white border border-gray-200 rounded-3xl p-4 sm:p-6 shadow-xs space-y-6"
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-gray-100">
             <div>
@@ -466,7 +466,7 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
             {/* Left Column: Plan / Custom Amount, Add-Ons, Promo Code, Rain & Surge Geofence Context */}
-            <div className="xl:col-span-7 space-y-5">
+            <div className="xl:col-span-7 min-w-0 space-y-5">
               {/* 1. Plan or Custom Test Amount Selection */}
               <div className="space-y-2.5">
                 <label className="text-xs font-extrabold text-gray-800 block">
@@ -632,34 +632,36 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({
                   <span>3. Promotions Engine (% &amp; Flat Discounts with Min Order Value)</span>
                 </label>
 
-                <form onSubmit={handleApplyPromoForm} className="flex gap-2">
+                <form onSubmit={handleApplyPromoForm} className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="text"
                     aria-label="Promo code"
                     value={promoInput}
                     onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
                     placeholder="Enter promo code (e.g. BLINK20)"
-                    className="flex-1 px-3 py-2 text-xs font-mono uppercase border border-gray-200 rounded-xl bg-gray-50 focus:outline-hidden focus:border-yellow-400"
+                    className="flex-1 min-w-0 px-3 py-2 text-xs font-mono uppercase border border-gray-200 rounded-xl bg-gray-50 focus:outline-hidden focus:border-yellow-400"
                   />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-gray-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-colors"
-                  >
-                    Apply Code
-                  </button>
-                  {appliedPromoCode && (
+                  <div className="flex gap-2 shrink-0">
                     <button
-                      type="button"
-                      onClick={() => {
-                        setPromoInput('');
-                        setAppliedPromoCode('');
-                      }}
-                      className="px-3 py-2 border border-gray-200 text-gray-600 hover:bg-gray-100 rounded-xl text-xs font-bold inline-flex items-center gap-1"
+                      type="submit"
+                      className="flex-1 sm:flex-initial px-4 py-2 bg-gray-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-colors"
                     >
-                      <X className="w-3.5 h-3.5" />
-                      Clear
+                      Apply Code
                     </button>
-                  )}
+                    {appliedPromoCode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPromoInput('');
+                          setAppliedPromoCode('');
+                        }}
+                        className="px-3 py-2 border border-gray-200 text-gray-600 hover:bg-gray-100 rounded-xl text-xs font-bold inline-flex items-center gap-1"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Clear
+                      </button>
+                    )}
+                  </div>
                 </form>
 
                 {/* Promo Quick Chips */}
@@ -769,8 +771,8 @@ export const PricingPlans: React.FC<PricingPlansProps> = ({
             </div>
 
             {/* Right Column: Server-Calculated Checkout Breakdown */}
-            <div className="xl:col-span-5">
-              <div className="bg-gradient-to-b from-slate-50 to-white border border-gray-200 rounded-2xl p-5 space-y-4 h-full flex flex-col justify-between">
+            <div className="xl:col-span-5 min-w-0">
+              <div className="bg-gradient-to-b from-slate-50 to-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-4 h-full flex flex-col justify-between">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between pb-3 border-b border-gray-200">
                     <div className="text-xs font-black uppercase tracking-wider text-gray-700">

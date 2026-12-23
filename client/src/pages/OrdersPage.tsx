@@ -107,7 +107,7 @@ export const OrdersPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => setIsImportModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-yellow-400 hover:bg-yellow-500 text-gray-950 font-bold text-xs rounded-xl shadow-xs transition-colors"
@@ -179,7 +179,7 @@ export const OrdersPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="text-right text-xs text-gray-500 flex items-center justify-end">
+          <div className="text-left sm:text-right text-xs text-gray-500 flex items-center justify-start sm:justify-end">
             <span>
               Showing <strong className="text-gray-900">{orders.length}</strong> records
             </span>
@@ -297,7 +297,7 @@ export const OrdersPage: React.FC = () => {
           </div>
 
           {/* Pagination */}
-          <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 py-3 border-t border-gray-100 text-xs">
             <span className="text-gray-500">
               Page <strong>{page}</strong> of <strong>{totalPages}</strong>
             </span>
@@ -323,11 +323,11 @@ export const OrdersPage: React.FC = () => {
 
       {/* Per-Order Timeline Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto space-y-6 animate-scaleIn">
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-gray-100 max-h-[90vh] overflow-y-auto space-y-6 animate-scaleIn">
+            <div className="flex items-start sm:items-center justify-between gap-2 pb-3 border-b border-gray-100">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-extrabold text-gray-900">
                     Order Timeline: {selectedOrder.orderId}
                   </h3>
@@ -358,7 +358,7 @@ export const OrdersPage: React.FC = () => {
               <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
                 Fulfillment Funnel Timestamps
               </div>
-              <div className="grid grid-cols-5 gap-2 text-center text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
                 <div className="bg-gray-50 p-2.5 rounded-xl border border-gray-200">
                   <div className="text-[10px] text-gray-400 font-bold uppercase">Assign</div>
                   <div className="font-extrabold text-gray-900">
@@ -383,7 +383,7 @@ export const OrdersPage: React.FC = () => {
                     {selectedOrder.stageDurations?.handover}s
                   </div>
                 </div>
-                <div className="bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <div className="col-span-2 sm:col-span-1 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
                   <div className="text-[10px] text-emerald-600 font-bold uppercase">Ride</div>
                   <div className="font-extrabold text-emerald-900">
                     {selectedOrder.stageDurations?.ride}s
@@ -393,7 +393,7 @@ export const OrdersPage: React.FC = () => {
             </div>
 
             {/* Personnel Assigned */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-gray-50 p-3 rounded-xl border border-gray-200 flex items-center gap-3">
                 <User className="w-5 h-5 text-gray-500" />
                 <div>
@@ -455,8 +455,8 @@ export const OrdersPage: React.FC = () => {
 
       {/* CSV Import Modal */}
       {isImportModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <h3 className="text-base font-extrabold text-gray-900">
                 Import Order Telemetry Data (CSV)

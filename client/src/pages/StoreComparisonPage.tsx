@@ -40,7 +40,7 @@ export const StoreComparisonPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">
               Dark Store Performance Leaderboard
             </h1>
@@ -110,7 +110,7 @@ export const StoreComparisonPage: React.FC = () => {
                     <td className="px-5 py-4 font-semibold text-gray-600">{store.city}</td>
 
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-base font-black text-blinkit-green">
                           {store.slaCompliance}%
                         </span>

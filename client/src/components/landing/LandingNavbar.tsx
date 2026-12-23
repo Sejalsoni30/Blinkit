@@ -29,7 +29,7 @@ export const LandingNavbar: React.FC = () => {
               <span className="font-extrabold text-lg tracking-tight text-gray-900 leading-none">
                 blink<span className="text-blinkit-green">it</span>
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-yellow-100 text-yellow-900 px-2 py-0.5 rounded-full border border-yellow-300 whitespace-nowrap">
+              <span className="hidden sm:inline-flex text-[10px] font-bold uppercase tracking-wider bg-yellow-100 text-yellow-900 px-2 py-0.5 rounded-full border border-yellow-300 whitespace-nowrap">
                 Ops Analyzer
               </span>
             </div>

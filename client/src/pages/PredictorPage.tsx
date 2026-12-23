@@ -85,7 +85,7 @@ export const PredictorPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
             Delay Prediction AI & What-If Simulator
           </h1>
@@ -100,9 +100,9 @@ export const PredictorPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Module 1: Live Order SLA Delay Risk Predictor */}
-        <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-gray-200 rounded-3xl p-4 sm:p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-4">
               <div className="flex items-center gap-2">
                 <Brain className="w-5 h-5 text-blinkit-green" />
                 <h3 className="text-base font-extrabold text-gray-900">
@@ -113,7 +113,7 @@ export const PredictorPage: React.FC = () => {
             </div>
 
             <form onSubmit={handlePredict} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-700 block mb-1">
                     Item Count ({itemCount} items)
@@ -143,7 +143,7 @@ export const PredictorPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-700 block mb-1">
                     Aisle Spread ({aisleSpreadCount} distinct aisles)
@@ -174,7 +174,7 @@ export const PredictorPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-700 block mb-1">Picker Tier</label>
                   <select
@@ -252,7 +252,7 @@ export const PredictorPage: React.FC = () => {
                 </div>
 
                 {/* Model Accuracy Metrics */}
-                <div className="pt-2 border-t border-gray-200 grid grid-cols-4 gap-2 text-center text-[10px]">
+                <div className="pt-2 border-t border-gray-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[10px]">
                   <div>
                     <div className="text-gray-400">ROC AUC</div>
                     <div className="font-bold text-gray-900">0.884</div>
@@ -276,9 +276,9 @@ export const PredictorPage: React.FC = () => {
         </div>
 
         {/* Module 2: What-If Capacity Simulator */}
-        <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div className="bg-white border border-gray-200 rounded-3xl p-4 sm:p-6 shadow-xs flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-4">
               <div className="flex items-center gap-2">
                 <Sliders className="w-5 h-5 text-yellow-600" />
                 <h3 className="text-base font-extrabold text-gray-900">
@@ -363,7 +363,7 @@ export const PredictorPage: React.FC = () => {
             {/* Simulation Results Box */}
             {simulatorResult && (
               <div className="mt-5 p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 space-y-3">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <div className="text-[10px] font-bold text-emerald-800 uppercase">
                       Baseline SLA

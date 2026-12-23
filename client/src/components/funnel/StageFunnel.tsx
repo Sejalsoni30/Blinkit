@@ -18,7 +18,7 @@ export const StageFunnel: React.FC<StageFunnelProps> = ({
   const isOverallBreached = avgTotalSeconds > slaTargetSeconds;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
+    <div className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-gray-100 gap-3">
         <div>
           <h3 className="text-base font-extrabold text-gray-900 tracking-tight">
@@ -29,21 +29,21 @@ export const StageFunnel: React.FC<StageFunnelProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-4 bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4 bg-gray-50 px-3.5 py-2 rounded-xl border border-gray-200">
           <div>
             <div className="text-[10px] text-gray-500 font-bold uppercase">Avg Total</div>
             <div className={`text-base font-extrabold ${isOverallBreached ? 'text-red-600' : 'text-gray-900'}`}>
               {Math.floor(avgTotalSeconds / 60)}m {avgTotalSeconds % 60}s
             </div>
           </div>
-          <div className="w-px h-8 bg-gray-200" />
+          <div className="hidden sm:block w-px h-8 bg-gray-200" />
           <div>
             <div className="text-[10px] text-gray-500 font-bold uppercase">P90 Total</div>
             <div className="text-base font-extrabold text-gray-900">
               {Math.floor(p90TotalSeconds / 60)}m {p90TotalSeconds % 60}s
             </div>
           </div>
-          <div className="w-px h-8 bg-gray-200" />
+          <div className="hidden sm:block w-px h-8 bg-gray-200" />
           <div>
             <div className="text-[10px] text-gray-500 font-bold uppercase">SLA Limit</div>
             <div className="text-base font-extrabold text-emerald-700">10m 00s</div>
@@ -52,7 +52,7 @@ export const StageFunnel: React.FC<StageFunnelProps> = ({
       </div>
 
       {/* Visual Pipeline Funnel Flow */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mt-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mt-6">
         {stages.map((stage, idx) => {
           const ratio = stage.avgSeconds / stage.targetSeconds;
           const isBottleneck = stage.isBottleneck;

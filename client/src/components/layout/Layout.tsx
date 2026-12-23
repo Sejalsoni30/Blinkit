@@ -17,10 +17,10 @@ export const Layout: React.FC = () => {
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl mx-auto w-full overflow-x-hidden">
+        <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 max-w-7xl mx-auto w-full overflow-x-hidden">
           {/* Floating Live Realtime Alert Toast Notification */}
           {latestNotification && (
-            <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-xl shadow-lg flex items-start justify-between animate-bounce">
+            <div className="mb-6 bg-red-50 border-l-4 border-red-500 p-3 sm:p-4 rounded-xl shadow-lg flex items-start justify-between gap-2 animate-bounce">
               <div className="flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
                 <div>

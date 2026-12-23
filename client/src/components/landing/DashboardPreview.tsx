@@ -60,7 +60,7 @@ export const DashboardPreview: React.FC = () => {
             viewport={{ once: true }}
             className="lg:col-span-2 bg-gray-50/70 border border-gray-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200 mb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-gray-900">
                   Hourly Intake vs. SLA Compliance %
@@ -105,7 +105,7 @@ export const DashboardPreview: React.FC = () => {
             transition={{ delay: 0.1 }}
             className="bg-gray-50/70 border border-gray-200 rounded-3xl p-6 shadow-xs flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-gray-200 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-200 mb-4">
               <div>
                 <h3 className="text-sm font-extrabold text-gray-900">Pareto Breach Drivers</h3>
                 <p className="text-[11px] text-gray-500">Root-cause occurrences</p>

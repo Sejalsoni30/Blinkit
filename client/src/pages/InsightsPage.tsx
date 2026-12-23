@@ -28,7 +28,7 @@ export const InsightsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-black text-gray-900 tracking-tight">
             Smart Prescriptive Insights
           </h1>
@@ -48,7 +48,7 @@ export const InsightsPage: React.FC = () => {
             className="bg-white border border-gray-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition-shadow flex flex-col md:flex-row md:items-center justify-between gap-4"
           >
             <div className="space-y-1.5 max-w-3xl">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-wider bg-yellow-100 text-yellow-900 px-2 py-0.5 rounded">
                   Priority #{idx + 1} • {ins.category.replace('_', ' ')}
                 </span>

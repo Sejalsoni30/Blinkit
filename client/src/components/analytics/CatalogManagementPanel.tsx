@@ -710,7 +710,7 @@ export const CatalogManagementPanel: React.FC = () => {
         </div>
 
         {/* Pagination Footer */}
-        <div className="px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex items-center justify-between text-xs text-gray-600">
+        <div className="px-4 sm:px-5 py-3.5 border-t border-gray-100 bg-gray-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-gray-600">
           <span>
             Showing page <strong className="text-gray-900">{page}</strong> of{' '}
             <strong className="text-gray-900">{totalPages}</strong> ({total} SKUs)
@@ -739,12 +739,12 @@ export const CatalogManagementPanel: React.FC = () => {
       {/* Add / Edit SKU Modal */}
       {editorMode && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="sku-editor-title"
         >
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-xl w-full p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <span className="p-1.5 rounded-lg bg-yellow-400 text-gray-950">
@@ -945,12 +945,12 @@ export const CatalogManagementPanel: React.FC = () => {
       {/* CSV Import Modal */}
       {isCsvModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="catalog-csv-import-title"
         >
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <span className="p-1.5 rounded-lg bg-emerald-100 text-blinkit-green">

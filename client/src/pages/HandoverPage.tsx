@@ -157,7 +157,7 @@ export const HandoverPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void refetch()}
@@ -223,9 +223,9 @@ export const HandoverPage: React.FC = () => {
       {/* Active Rider vs Pending Orders Panel + Hourly Trend */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Active Rider Count vs Pending Orders Comparison */}
-        <div className="lg:col-span-5 bg-white border border-gray-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-5 bg-white border border-gray-200 rounded-2xl p-4 sm:p-6 shadow-xs flex flex-col justify-between space-y-5">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-gray-100">
               <div>
                 <h3 className="text-base font-extrabold text-gray-900 tracking-tight">
                   Active Riders vs. Pending Orders
@@ -245,7 +245,7 @@ export const HandoverPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 mt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
               <div className="p-4 rounded-2xl bg-yellow-50/80 border border-yellow-200">
                 <div className="flex items-center justify-between text-[11px] font-bold uppercase text-yellow-900">
                   <span>Active Riders</span>
@@ -411,7 +411,7 @@ export const HandoverPage: React.FC = () => {
       <div className="bg-white border border-gray-200 rounded-2xl shadow-xs overflow-hidden">
         <div className="p-5 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Timer className="w-4 h-4 text-yellow-600" />
               <h3 className="text-base font-extrabold text-gray-900 tracking-tight">
                 Live Handover Queue &amp; Delayed Handoffs

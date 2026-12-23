@@ -606,12 +606,12 @@ const RainSurgeSimulatorBody: React.FC<SimulatorBodyProps> = ({
                 title={`Ride: ${simulation.stageEtas.rideSeconds}s`}
               />
             </div>
-            <div className="grid grid-cols-5 gap-1.5 text-[10px] text-gray-600 pt-0.5">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px] text-gray-600 pt-0.5">
               <span>Assign: <strong className="text-gray-900">{simulation.stageEtas.assignSeconds}s</strong></span>
               <span>Pick: <strong className="text-gray-900">{simulation.stageEtas.pickSeconds}s</strong></span>
               <span>Pack: <strong className="text-gray-900">{simulation.stageEtas.packSeconds}s</strong></span>
               <span>Handover: <strong className="text-gray-900">{simulation.stageEtas.handoverSeconds}s</strong></span>
-              <span>Ride: <strong className="text-gray-900">{simulation.stageEtas.rideSeconds}s</strong></span>
+              <span className="col-span-2 sm:col-span-1">Ride: <strong className="text-gray-900">{simulation.stageEtas.rideSeconds}s</strong></span>
             </div>
           </div>
 
@@ -730,7 +730,7 @@ export const RainSurgeSimulatorCard: React.FC<RainSurgeSimulatorProps> = ({ base
   return (
     <section
       aria-label="Rain and Surge Simulator"
-      className="bg-white border border-gray-200 rounded-3xl p-6 shadow-xs"
+      className="bg-white border border-gray-200 rounded-3xl p-4 sm:p-6 shadow-xs"
     >
       <RainSurgeSimulatorBody baselineOverride={baseline} />
     </section>
@@ -769,19 +769,19 @@ export const RainSurgeSimulatorDrawer: React.FC<RainSurgeSimulatorDrawerProps> =
 
       {/* Slide-over panel */}
       <div className="relative z-10 w-full max-w-4xl bg-white h-full shadow-2xl border-l border-gray-200 flex flex-col">
-        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-gradient-to-r from-yellow-50/80 via-white to-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-yellow-400 text-gray-950 shadow-2xs">
+        <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex items-center justify-between gap-3 bg-gradient-to-r from-yellow-50/80 via-white to-white shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="p-2 rounded-xl bg-yellow-400 text-gray-950 shadow-2xs shrink-0">
               <CloudRain className="w-4 h-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h2
                 id="rain-surge-drawer-title"
-                className="text-base font-black text-gray-900 tracking-tight"
+                className="text-sm sm:text-base font-black text-gray-900 tracking-tight truncate"
               >
                 Rain &amp; Surge Simulator
               </h2>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-gray-500 line-clamp-2 sm:line-clamp-1">
                 Stress-test rainfall intensity, order surge multiplier &amp; active pickers in real time
               </p>
             </div>
@@ -791,13 +791,13 @@ export const RainSurgeSimulatorDrawer: React.FC<RainSurgeSimulatorDrawerProps> =
             type="button"
             onClick={onClose}
             aria-label="Close Rain and Surge Simulator drawer"
-            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-colors"
+            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
           <RainSurgeSimulatorBody baselineOverride={baseline} compactHeader />
         </div>
       </div>

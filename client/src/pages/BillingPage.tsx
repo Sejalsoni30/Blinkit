@@ -43,7 +43,7 @@ export const BillingPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">
               Fleet Licensing &amp; Razorpay Billing
             </h1>

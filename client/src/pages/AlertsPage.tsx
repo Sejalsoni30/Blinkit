@@ -20,7 +20,7 @@ export const AlertsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-black text-gray-900 tracking-tight">
               Live Operations Alerts Center
             </h1>
@@ -34,7 +34,7 @@ export const AlertsPage: React.FC = () => {
         </div>
 
         {/* Severity Filter */}
-        <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-xl p-1 text-xs shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5 bg-white border border-gray-200 rounded-xl p-1 text-xs shadow-2xs self-start sm:self-auto">
           {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM'].map((sev) => (
             <button
               key={sev}
